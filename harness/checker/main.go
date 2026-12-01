@@ -50,6 +50,13 @@ var checklist = []entry{
 	{"ClickHouse", []string{"clickhouse"}, 40},
 	{"SeaweedFS", []string{"seaweedfs"}, 40},
 	{"IPFS (Kubo)", []string{"ipfs", "kubo"}, 40},
+	{"Ceph", []string{"ceph"}, 40},
+	{"ScyllaDB", []string{"scylladb", "scylla"}, 40},
+	{"YugabyteDB", []string{"yugabytedb", "yugabyte"}, 40},
+	{"Milvus", []string{"milvus"}, 40},
+	{"DTM", []string{"dtm"}, 40},
+	{"Seata-go", []string{"seata-go", "seata"}, 40},
+	{"HashiCorp Vault", []string{"vault"}, 40},
 
 	// 共识协议库
 	{"go-raft", []string{"etcd.io/raft", "go-raft"}, 40},
@@ -69,6 +76,10 @@ var checklist = []entry{
 	{"k3s", []string{"k3s"}, 40},
 	{"HashiCorp Nomad", []string{"nomad"}, 40},
 	{"Temporal", []string{"temporal"}, 40},
+	{"Dapr", []string{"dapr"}, 40},
+	{"Cilium", []string{"cilium"}, 40},
+	{"Traefik", []string{"traefik"}, 40},
+	{"Linkerd", []string{"linkerd"}, 40},
 
 	// P2P
 	{"libp2p", []string{"libp2p"}, 40},
@@ -77,6 +88,7 @@ var checklist = []entry{
 	{"Memcached", []string{"memcached", "gomemcache"}, 40},
 	{"Redis", []string{"redis"}, 40},
 	{"groupcache", []string{"groupcache"}, 40},
+	{"Redsync", []string{"redsync"}, 40},
 
 	// 消息队列 / 流
 	{"NATS", []string{"nats.go", "nats"}, 40},
@@ -98,6 +110,9 @@ var checklist = []entry{
 	{"NSQ", []string{"nsq", "go-nsq"}, 40},
 	{"Watermill", []string{"watermill"}, 40},
 	{"Google Cloud Pub/Sub", []string{"google cloud pub/sub", "gcp pub/sub"}, 40},
+	{"Centrifugo", []string{"centrifugo"}, 40},
+	{"Azure Service Bus", []string{"azure service bus", "azservicebus"}, 40},
+	{"Amazon SNS", []string{"amazon sns", "sns"}, 40},
 
 	// RPC 与微服务
 	{"gRPC", []string{"grpc"}, 40},
@@ -126,6 +141,8 @@ var checklist = []entry{
 	{"InfluxDB", []string{"influxdb"}, 40},
 	{"Grafana Tempo", []string{"tempo"}, 40},
 	{"Grafana Pyroscope", []string{"pyroscope"}, 40},
+	{"OpenTelemetry Collector", []string{"opentelemetry collector", "otel collector"}, 40},
+	{"Sentry", []string{"sentry"}, 40},
 }
 
 func main() {

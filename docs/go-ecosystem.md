@@ -1,6 +1,6 @@
 # Go 生态常见分布式系统与消息队列
 
-本文总结 Go 生态中常见的分布式系统组件与消息队列，共 10 类 75 个条目：共识与 KV/分布式存储、共识协议库、区块链、编排/服务发现与工作流、P2P、分布式缓存、消息队列/流、RPC 与微服务、任务队列、可观测性。每条目给出定位、常用 Go 客户端/库与典型适用场景；文末附选型速查表。
+本文总结 Go 生态中常见的分布式系统组件与消息队列，共 10 类 92 个条目：共识与 KV/分布式存储与事务、共识协议库、区块链、编排/运行时/网关与工作流、P2P、分布式缓存与锁、消息队列/流、RPC 与微服务、任务队列、可观测性。每条目给出定位、常用 Go 客户端/库与典型适用场景；文末附选型速查表。
 
 ## 条目清单
 
@@ -55,6 +55,27 @@ SeaweedFS 是用 Go 编写的分布式对象与文件存储系统（受 Facebook
 ### IPFS (Kubo)
 IPFS（参考实现 Kubo，`github.com/ipfs/kubo`，Go 编写）是去中心化的内容寻址分布式文件系统，底层基于 libp2p 与 IPLD/DAG 分块，通过 CID 校验数据完整性。适合去中心化分发、防篡改归档、Web3 元数据存储与弱中心内容共享网络。
 
+### Ceph
+Ceph 是 C++ 编写的统一分布式存储系统（基于 RADOS 提供对象 RGW、块 RBD 与分布式文件系统 CephFS），Go 侧可通过 `github.com/ceph/go-ceph`（CGO 封装 librados/librbd/libcephfs）直接操控底层集群，或经 S3 SDK 接入 RGW 对象接口。适合私有云与 K8s Rook 持久化存储底座。
+
+### ScyllaDB
+ScyllaDB 是用 C++（Seastar 异步框架）重写的 Cassandra 协议兼容宽列数据库，主打无 GC 抖动与超低尾延迟。Go 生态常用官方分叉驱动 `github.com/scylladb/gocql`（支持分片感知路由）搭配 `scylladb/gocqlx` 做结构化查询，适合超高吞吐低延迟宽列数据场景。
+
+### YugabyteDB
+YugabyteDB 是开源分布式 SQL 数据库（存储层 DocDB 基于 Raft + RocksDB，计算层兼容 PostgreSQL YSQL 与 Cassandra YCQL），Go 侧可直接用 `jackc/pgx` 或 Yugabyte 智能驱动实现拓扑感知负载均衡。适合需要高兼容 PostgreSQL 语义且具备跨区域强一致水平扩展的事务型业务。
+
+### Milvus
+Milvus 是用 Go 编写控制面/调度层（核心向量检索引擎为 C++ Knowhere）的 CNCF 分布式向量数据库，存算分离并借助 etcd 与消息队列（Pulsar/Kafka/Woodpecker）解耦读写，官方 Go SDK 为 `github.com/milvus-io/milvus/client/v2/milvusclient`（v3 已发布）。适合 RAG、语义搜索与十亿级向量检索场景。
+
+### DTM
+DTM（`github.com/dtm-labs/dtm`）是用 Go 编写的开源分布式事务管理器，原生支持 Saga、TCC、XA、二阶段消息与 Workflow 模式，官方 Go 客户端为 `github.com/dtm-labs/client`（`dtmcli`/`dtmgrpc`）。适合跨微服务 HTTP/gRPC 最终一致性与补偿事务编排，部署轻量且与 Go 框架集成成本低。
+
+### Seata-go
+Apache Seata-go（`seata.apache.org/seata-go`）是 Apache Seata 分布式事务框架的 Go 实现，提供 AT（自动补偿 SQL 代理）、TCC、Saga 与 XA 模式并与 Seata TC 服务端互通。适合 Java/Go 混合微服务栈复用既有 Seata 分布式事务基础设施的场景。
+
+### HashiCorp Vault
+HashiCorp Vault 是用 Go 编写的分布式密钥管理与动态凭据/加密服务（内置 Raft 集成存储或对接 Consul，支持 Shamir 密钥分片、PKI、数据库动态账号与 K8s 身份认证），官方 Go 客户端为 `github.com/hashicorp/vault/api`。适合分布式微服务集群的密钥轮换、证书签发与零信任安全治理。
+
 ### go-raft (go.etcd.io/raft)
 `go.etcd.io/raft` 是 Raft 共识算法的官方 Go 实现（从 etcd 抽出），纯进程内共识核心：状态机快照、日志压缩、领导转移、快照恢复，不含网络层与存储。用 Go 自研 Raft 存储服务时的标准底座，etcd 即其参考实现。
 
@@ -94,6 +115,18 @@ Nomad 是 HashiCorp 用 Go 编写的轻量级分布式工作负载编排器（�
 ### Temporal
 Temporal 是用 Go 编写（Server 端）的分布式持久化执行（Durable Execution）与工作流编排引擎，官方 Go SDK 为 `go.temporal.io/sdk`，通过确定性事件溯源自动恢复长生命周期流程、重试 Activity、管理定时与 Saga 补偿。适合订单履约、支付编排、跨微服务可靠长事务与 AI Agent 编排。
 
+### Dapr
+Dapr（Distributed Application Runtime）是用 Go 编写的 CNCF 分布式应用运行时，以 Sidecar 形态通过 HTTP/gRPC 向业务屏蔽状态存储、发布/订阅、服务调用、Actor、分布式锁与工作流等基础设施差异，官方 Go SDK 为 `github.com/dapr/go-sdk`。适合多语言云原生微服务解耦底层中间件依赖。
+
+### Cilium
+Cilium 是 CNCF 毕业的云原生网络、安全与可观测性平台，控制面 Agent 与 Operator 用 Go 编写、数据面基于 Linux eBPF 内核技术，替代传统 iptables 实现高性能 K8s CNI、无 Sidecar 服务网格与 Hubble 流量观测。适合大规模 K8s 集群的网络加速与 L3/L4/L7 零信任策略控制。
+
+### Traefik
+Traefik 是用 Go 编写的云原生边缘路由器与反向代理网关，原生监听 Kubernetes Ingress/Gateway API、Docker、Consul 与 etcd 实现配置热更新，内置自动 TLS（ACME）、中间件链与熔断限流。适合动态微服务集群的入口流量治理，Go 插件或标准配置扩展便捷。
+
+### Linkerd
+Linkerd 是 CNCF 轻量级服务网格（控制面用 Go 编写，数据面为 Rust 编写的超轻量 micro-proxy），主打极简运维、低内存开销、开箱即用 mTLS、gRPC 负载均衡与黄金指标观测。适合无需复杂 Istio CRD 体系、追求低资源开销的 K8s 微服务网格化场景。
+
 ### libp2p
 `libp2p/go-libp2p` 是 Go 的模块化 P2P 网络栈（传输/TLS/multiplex/路由/DHT 可插拔组合），是 IPFS 与 Filecoin 的底层网络层。适合构建去中心化节点网络、节点发现（Kademlia DHT）与点对点流式传输。
 
@@ -105,6 +138,9 @@ Redis 是分布式内存数据结构存储（支持 String/Hash/List/Set/ZSet、
 
 ### groupcache
 `github.com/golang/groupcache`（Brad Fitzpatrick 发起）是 Go 的嵌入式点对点分布式缓存库，无需独立缓存集群：进程间通过一致性哈希自动路由与单飞（singleflight）合并回源请求，热键自动多副本镜像。适合不可变数据的只读多级缓存与降低后端存储穿透压力。
+
+### Redsync
+`github.com/go-redsync/redsync/v4` 是 Go 生态最常用的基于 Redis 的分布式互斥锁库（实现 Redlock 算法，可适配 `go-redis` 与 `redigo` 连接池），支持锁租约 TTL、续期（Extend）与漂移容忍。适合多节点防并发重入、任务抢占与轻量级临界区协调（强一致要求时仍应选 etcd/ZooKeeper）。
 
 ### NATS
 NATS 是 Go 编写的高性能轻量消息系统，核心是低延迟（微秒级）发布/订阅与请求-响应，客户端 `nats.go` 由官方维护。适合微服务内部事件、服务网格旁路、高扇出场景；协议极简（非 HTTP），单集群延迟与吞吐在 Go 生态 MQ 中最佳。
@@ -162,6 +198,15 @@ NSQ 是用 Go 编写的实时分布式消息平台（无单点、`nsqd` 独立�
 
 ### Google Cloud Pub/Sub
 Google Cloud Pub/Sub 是 GCP 全托管的全球分布式发布/订阅消息服务（支持至少一次/恰好一次投递、消息排序键、死信队列与自动扩缩容），官方 Go 客户端为 `cloud.google.com/go/pubsub`。适合 GCP 云上异步事件总线、跨区域数据摄取与无服务器工作流集成。
+
+### Centrifugo
+Centrifugo 是用 Go 编写的高并发实时消息推送服务器（支持 WebSocket、SSE、HTTP-streaming 与 gRPC 双向流），内置 Redis/NATS/Tarantool 水平扩展引擎，服务端 Go SDK 为 `github.com/centrifugal/gocent`。适合聊天室、实时通知、行情推送与协作应用等百万级长连接扇出场景。
+
+### Azure Service Bus
+Azure Service Bus 是微软 Azure 全托管的企业级消息代理（基于 AMQP 1.0，支持队列、Topic/Subscription 过滤、会话有序消费、定时消息与死信队列），官方 Go SDK 为 `github.com/Azure/azure-sdk-for-go/sdk/messaging/azservicebus`。适合 Azure 云上金融/企业级可靠异步解耦。
+
+### Amazon SNS
+Amazon SNS（Simple Notification Service）是 AWS 全托管的发布/订阅消息扇出服务（支持标准与 FIFO Topic、消息属性过滤），常与 Amazon SQS 组成 SNS→多 SQS 扇出架构，官方 Go 客户端为 `aws/aws-sdk-go-v2/service/sns`。适合 AWS 云内一对多事件广播与告警通知分发。
 
 ### gRPC
 gRPC 是 Google 的 RPC 框架，Go 官方客户端 `google.golang.org/grpc` 基于 HTTP/2 + Protobuf，支持四种流模式、拦截器、负载均衡与 xDS 集成，是 Go 微服务间同步通信的事实标准，通常配合 Envoy/Linkerd 做服务网格数据面。
@@ -229,26 +274,34 @@ Grafana Tempo 是用 Go 编写的分布式追踪后端，完全依赖对象存�
 ### Grafana Pyroscope
 Grafana Pyroscope 是用 Go 编写的持续性能剖析（Continuous Profiling）平台，官方 Go SDK 为 `github.com/grafana/pyroscope-go`（亦支持从 `net/http/pprof` 拉取），持续采集线上 CPU、堆内存、Goroutine 与锁竞争火焰图。适合生产环境常态化定位 Go 性能瓶颈与内存泄漏。
 
+### OpenTelemetry Collector
+OpenTelemetry Collector（`open-telemetry/opentelemetry-collector`）是用 Go 编写的厂商无关遥测数据管道，以 Receiver→Processor→Exporter 流水线统一接收、批处理、尾部采样与路由 Traces/Metrics/Logs，支持 Agent 与 Gateway 两种部署模式。是 Go 可观测性体系对接 Prometheus/Loki/Tempo/Jaeger 的核心中枢。
+
+### Sentry
+Sentry 是主流开源分布式错误追踪与性能监控平台，官方 Go SDK 为 `github.com/getsentry/sentry-go`（支持 panic 捕获、HTTP/gRPC 中间件、面包屑与分布式 Trace 上下文关联）。适合实时聚合线上异常堆栈、按版本追踪回归与补充指标/日志之外的故障诊断视角。
+
 ## 选型速查
 
 | 需求 | 首选 | 备选 |
 |---|---|---|
 | 微服务内部事件 | NATS (+JetStream) | NSQ、Watermill（多 MQ 抽象）、Benthos/Redpanda Connect |
 | 高吞吐事件管道 | Kafka | Pulsar、Redpanda |
-| 企业复杂路由/可靠投递 | RabbitMQ | AMQP 1.0、ActiveMQ、IBM MQ |
+| 企业复杂路由/可靠投递 | RabbitMQ | AMQP 1.0、ActiveMQ、Azure Service Bus、IBM MQ |
 | 国内流量削峰/事务消息 | RocketMQ | Kafka |
-| 云内免运维队列/事件 | SQS / GCP Pub/Sub | Kinesis（流） |
+| 云内免运维队列/事件 | SQS + SNS / GCP Pub/Sub | Azure Service Bus、Kinesis（流） |
+| 实时长连接推送 | Centrifugo | NATS WebSocket |
 | 轻量任务队列 | asynq（Redis）/ river（PG） | Machinery |
-| 持久化长流程/工作流 | Temporal | 自建状态机 + MQ |
-| 强一致 KV/选主 | etcd | Consul、TiKV |
+| 持久化长流程/工作流 | Temporal | Dapr Workflows、自建状态机 + MQ |
+| 分布式事务 | DTM（纯 Go） | Seata-go（Java/Go 混栈） |
+| 强一致 KV/选主/密钥 | etcd / HashiCorp Vault | Consul、TiKV |
 | 自研共识内核 | go.etcd.io/raft | hashicorp/raft、Dragonboat（Multi-Raft）、CometBFT |
-| 内存缓存 | Redis (`go-redis`) | Memcached、groupcache（嵌入式 P2P） |
-| 分布式 SQL | CockroachDB | TiDB（MySQL 系）、Vitess（分片） |
-| 对象/文件/OLAP 存储 | MinIO / ClickHouse | SeaweedFS、IPFS (Kubo) |
-| NoSQL / 搜索 | Cassandra / MongoDB / DynamoDB | Dgraph（图）、Elasticsearch（搜索） |
+| 内存缓存与分布式锁 | Redis (`go-redis`) + Redsync | Memcached、groupcache（嵌入式 P2P） |
+| 分布式 SQL | CockroachDB | TiDB（MySQL 系）、YugabyteDB（PG 系）、Vitess（分片） |
+| 对象/文件/OLAP/向量 | MinIO / ClickHouse / Milvus | Ceph、SeaweedFS、IPFS (Kubo) |
+| NoSQL / 搜索 | Cassandra / ScyllaDB / MongoDB / DynamoDB | Dgraph（图）、Elasticsearch（搜索） |
 | 同步 RPC / 微服务框架 | gRPC / ConnectRPC | Kitex、Kratos、go-zero、Dubbo-Go、Thrift、go-micro |
-| 服务发现/网格/编排 | K8s + client-go | Nomad、Consul、Nacos、Istio、Envoy xDS、k3s |
+| 编排/运行时/网关/网格 | K8s + Cilium / Traefik | Nomad、Dapr、Istio、Linkerd、Envoy xDS、k3s、Consul、Nacos |
 | 联盟链 | Hyperledger Fabric | CometBFT + Cosmos SDK |
-| 指标与可视化 | Prometheus + Grafana | VictoriaMetrics、InfluxDB |
+| 遥测管道与指标可视化 | OTel Collector + Prometheus + Grafana | VictoriaMetrics、InfluxDB |
 | 日志 | Grafana Loki | OTel Logs 直推后端 |
-| 追踪与剖析 | OpenTelemetry + Tempo/Jaeger | Zipkin、Pyroscope（持续 Profiling） |
+| 追踪、剖析与异常监控 | OpenTelemetry + Tempo/Jaeger | Zipkin、Pyroscope（Profiling）、Sentry（错误追踪） |
