@@ -22,11 +22,11 @@
 | 第 4 章 | [两条抽象请求全景走查](./04-request-walkthrough.md) | 一次高并发“读请求”和一次跨服务“写请求”如何走完每一跳？ |
 | 第 5 章 | [分布式稳定性四件套](./05-resilience.md) | 服务一多为什么会级联雪崩？超时、重试、熔断降载、平滑上下线怎么做？ |
 | 第 6 章 | [CloudWeGo vs go-zero 选型与工程骨架](./06-cloudwego-vs-gozero.md) | 两个主流 Go 框架设计哲学差在哪？目录怎么组织？怎么选？ |
-| 第 7 章 | [常规架构的边界：进阶变体](./07-architecture-variants.md) | IM 长连接、视频通话（LiveKit RTC）、长流程工作流打破了常规微服务的哪些假设？ |
+| 第 7 章 | [常规架构的边界与进阶变体](./07-architecture-variants.md) | IM 长连接、视频通话（LiveKit RTC）、长流程工作流打破了常规微服务的哪些假设？ |
 | 第 8 章 | [新手最常踩的 8 个架构坑](./08-pitfalls.md) | 常见反模式症状、根因、正确解法与上线前架构自检清单 |
 
 ## 学习建议
 
 1. **按顺序通读第 1–5 章**：先把“为什么需要这一层”和“请求怎么流转”建立整体心智模型，不要一开始钻某个框架的 API 细节。
 2. **带着第 6 章看框架文档**：理解架构位置后，再去读 CloudWeGo 或 go-zero 官方示例，你会立刻看懂它们每个中间件存在的意义。
-3. **遇到陌生中间件随时回查**：文中提到的 etcd、Kafka、Redis、DTM、Temporal、LiveKit、OpenTelemetry 等组件细节，均可对照 [`../go-ecosystem.md`](../go-ecosystem.md)。
+3. **遇到陌生中间件随时回查**：文中提到的 etcd、Kafka、Redis、NATS、DTM、Temporal、OpenTelemetry 等组件细节，均可对照 [`../go-ecosystem.md`](../go-ecosystem.md)。

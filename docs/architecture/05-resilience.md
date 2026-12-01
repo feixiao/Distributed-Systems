@@ -6,7 +6,7 @@
 
 先算两笔简单的账：
 
-1. **可用性乘法衰减**：如果一次入口请求同步串联 5 个下游服务，每个服务可用性都是 $99\%$，整条链路的可用性只有 $0.99^5 \approx 95.1\%$；串联 10 个服务就掉到 $90.4\%$。
+1. **可用性乘法衰减**：如果一次入口请求同步串联 5 个下游服务，每个服务可用性都是 99%，整条链路的可用性只有 0.99^5 ≈ 95.1%；串联 10 个服务就掉到 90.4%。
 2. **慢比挂更致命**：如果下游 C 直接报错（1ms 返回），上游很快释放资源；但如果下游 C 变慢（比如某条慢 SQL 卡住 10 秒），上游 B 的 Goroutine、连接池和内存会被迅速占满，接着 B 也变慢，反过来把网关 A 拖死——这就是**级联雪崩（Cascading Failure）**。
 
 防雪崩靠四件套：**超时传递、有限重试、熔断与自适应降载、平滑上下线**。
@@ -23,7 +23,7 @@
   - 200ms 后 A 已经超时返回给用户报错，但 C 浑然不知，还在花 300ms 跑重查询、消耗数据库 CPU。
 - **正确做法（Deadline Propagation）**：
   - Go 的 `context.WithTimeout` 携带的是绝对截止时间戳（Deadline）。
-  - **Kitex** 和 **go-zero `zRPC`（gRPC）** 都会自动把剩余超时写进 RPC 请求头传给下游；下游发现剩余时间 $\le 0$ 立即中止，绝不为“已经超时的死请求”浪费算力。
+  - **go-zero `zRPC`（gRPC）** 及 Kitex gRPC/Streaming 模式会自动把剩余超时通过 `grpc-timeout` 请求头传给下游；**Kitex 普通 Thrift/TTHeader 模式**默认关闭（且客户端 `RPCTimeout` 默认为 0 无限制），需显式配置 `WithRPCTimeout` + `TTHeader` MetaHandler 与服务端 `WithEnableContextTimeout(true)` 才能透传到下游 `ctx`。下游发现剩余时间 <= 0 立即中止，绝不为“已经超时的死请求”浪费算力。
 
 ---
 
@@ -33,14 +33,14 @@
 
 ```mermaid
 flowchart LR
-    T["正常流量 1000 QPS"] -->|"A 失败重试 3 次"| B["打到 B: 3000 QPS"]
-    B -->|"B 超载失败重试 3 次"| C["打到 C: 9000 QPS (彻底打死)"]
+    T["正常流量 1000 QPS"] -->|"A 失败重试 2 次 (共 3 次尝试)"| B["打到 B: 3000 QPS"]
+    B -->|"B 超载失败重试 2 次 (共 3 次尝试)"| C["打到 C: 9000 QPS (彻底打死)"]
 ```
 
 因此重试必须遵守三条硬规则：
 
 1. **只对幂等请求重试**：读接口、或者明确在**建连前失败**（请求根本没发出去）的调用才能自动重试；非幂等写操作除非有 `Idempotency-Key` 保护，否则严禁盲目重试。
-2. **只在一层重试**：不要 A 重试 3 次、B 也重试 3 次，导致指数放大（$3 \times 3 = 9$ 倍）；通常只在最接近故障的客户端侧重试，或把重试收口在入口层。
+2. **只在一层重试**：不要 A 重试 2 次（共尝试 3 次）、B 也重试 2 次，导致指数放大（3 x 3 = 9 倍；若每层重试 3 次则是 4 x 4 = 16 倍）；通常只在最接近故障的客户端侧重试，或把重试收口在入口层。
 3. **配置重试预算（Retry Budget / 重试熔断）**：
    - 限制全局重试请求占正常请求的比例不超过阈值（通常 **10%**）。如果下游整体挂了导致错误率飙升，重试熔断立刻关闭重试，防止火上浇油。
    - CloudWeGo **Kitex** 原生内置 `FailureRetry`（失败重试 + 重试比例熔断）和 `BackupRequest`（对冲请求：对幂等读超过 P95 延迟阈值向另一副本发备份请求，取先返回者，用来砍长尾毛刺）。
@@ -71,19 +71,22 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     participant K8s as K8s / 发布系统
-    participant Reg as 注册中心 (etcd / Nacos / Endpoints)
+    participant Reg as 注册中心 (Endpoints / etcd / Nacos)
     participant Svc as 即将下线的 Go 实例
     participant Caller as 上游调用方
 
-    K8s->>Svc: 发送 SIGTERM (或触发 preStop)
-    Svc->>Reg: 1. 主动注销本实例 (摘流)
-    Note over Svc,Caller: 2. 等待数秒 (如 5-15s)，让注册中心把变更通知到所有上游
-    Reg-->>Caller: 推送新节点列表 (移除该实例)
-    Note over Svc: 3. 停止接收新请求，等待所有已进入的在途请求处理完毕 (GracefulStop)
-    Svc->>Svc: 4. Flush 日志/Trace/MQ缓冲，关闭 DB/Redis 连接池后退出
+    par 异步摘流与 preStop 并行
+        K8s->>Reg: 1a. K8s Endpoints 摘除该 Pod (若用 etcd/Nacos 则由实例主动注销)
+    and
+        K8s->>Svc: 1b. 触发 preStop (如 sleep 5-15s)，继续处理在途与余量流量
+    end
+    Reg-->>Caller: 2. 推送新节点列表，上游停止向该实例发新请求
+    K8s->>Svc: 3. preStop 结束后发送 SIGTERM
+    Note over Svc: 4. 停止接收新请求，等待已进入的在途请求处理完毕 (GracefulStop)
+    Svc->>Svc: 5. Flush 日志/Trace/MQ缓冲，关闭 DB/Redis 连接池后退出
 ```
 
-**关键细节**：第 2 步的短暂等待非常重要！在 K8s 里，Pod 收到 `SIGTERM` 和 `Endpoints` 摘除是**异步并行**发生的；如果不先摘流并等几秒让上游感知，新流量还会继续打向正在关闭的端口，造成发布毛刺。
+**关键细节**：K8s 中 `preStop` **先于** `SIGTERM` 执行，且与 `Endpoints` 摘除是**异步并行**的。使用 K8s 原生服务发现时，Pod 自身不负责注销 Endpoints，必须靠 `preStop` 等待数秒让上游感知摘流，再由 `SIGTERM` 触发 `GracefulStop`；若使用 etcd/Nacos 自注册，则应在下线阶段先主动注销并等待摘流生效，再停止接收新请求。同时务必保证 `terminationGracePeriodSeconds` 大于 `preStop 等待时间 + GracefulStop 排空超时`，否则进程会被 K8s 发送 `SIGKILL` 强杀。
 
 ---
 

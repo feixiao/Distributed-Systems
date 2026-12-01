@@ -32,7 +32,7 @@ sequenceDiagram
         SF->>DB: SELECT * FROM items WHERE id=42
         DB-->>SF: 返回行数据 (或 NotFound)
         SF->>R: SET item:42 val EX (300 + rand(0,60))
-        Note over SF,R: NotFound 则写短 TTL 空值占位 (如 30s)
+        Note over SF,R: NotFound 写短 TTL 空值占位 (如 30s)；DB 报错绝不写缓存
         SF-->>Svc: 同一份结果广播给所有等待的 Goroutine
         Svc-->>BFF: ItemResp
     end
@@ -44,7 +44,7 @@ sequenceDiagram
 | 故障名 | 触发场景 | 为什么致命 | 标准解法 |
 |---|---|---|---|
 | **缓存穿透** | 恶意请求大量根本不存在的 `id=-1` | Redis 永远 Miss，请求直穿 DB | 把“不存在”也缓存短 TTL 空值占位，或前置布隆过滤器 |
-| **缓存击穿** | 某个超级热点 Key 恰好过期瞬间，1 万个请求同时 Miss | 1 万条相同 SQL 瞬间砸向 DB | 进程内用 **Singleflight**（go-zero `syncx.SharedCalls` / `golang.org/x/sync/singleflight`）让 1 个协程回源、其余共享结果；极端热点用本地内存缓存 + 异步续期 |
+| **缓存击穿** | 某个超级热点 Key 恰好过期瞬间，1 万个请求同时 Miss | 1 万条相同 SQL 瞬间砸向 DB | 进程内用 **Singleflight**（go-zero `syncx.SingleFlight` / `golang.org/x/sync/singleflight`）让 1 个协程回源、其余共享结果（回源需脱离首个调用方的取消信号，如 `context.WithoutCancel` + 独立超时，避免单客户端断开拖死所有等待者；且 DB 报错不可缓存空值）；极端热点用本地内存缓存 + 异步续期 |
 | **缓存雪崩** | 大批 Key 设置了相同 TTL 同时过期，或 Redis 集群宕机 | DB 瞬间承接全站读流量崩盘 | 给所有 TTL 加随机抖动（`base + rand`）；Redis 高可用 + 熔断降级兜底 |
 
 ### 写数据时缓存怎么更新？
@@ -74,9 +74,9 @@ sequenceDiagram
     C->>BFF: POST /actions (Header: Idempotency-Key=k1)
     BFF->>A: RPC CreateAction(key=k1, payload)
 
-    rect rgb(240, 248, 255)
+    rect rgba(59, 130, 246, 0.12)
         Note over A,DBA: 单个本地 ACID 事务
-        A->>DBA: 1. INSERT INTO actions (idem_key=k1, ...) [唯一索引防重]
+        A->>DBA: 1. INSERT INTO actions (tenant_id, idem_key=k1, req_hash, ...) [联合唯一索引防重]
         A->>DBA: 2. INSERT INTO outbox_events (event_id=e1, topic, payload, status=PENDING)
         DBA-->>A: COMMIT 成功
     end
@@ -89,7 +89,7 @@ sequenceDiagram
     Relay->>DBA: UPDATE outbox_events SET status=SENT
 
     MQ->>B: 投递事件 e1 (At-least-once, 可能重复)
-    rect rgb(245, 255, 245)
+    rect rgba(34, 197, 94, 0.12)
         Note over B,DBB: 下游本地事务 + 幂等去重
         B->>DBB: 1. INSERT INTO consumed_events (event_id=e1) [唯一键冲突则直接 ACK 跳过]
         B->>DBB: 2. 执行业务写操作
@@ -101,7 +101,7 @@ sequenceDiagram
 ### 拆解这条写路径的 4 个不变量
 
 1. **入口幂等靠 DB 唯一索引，不靠前端防抖**：
-   客户端超时重试带着相同的 `Idempotency-Key` 再次打过来时，`actions` 表上的唯一索引直接拦截重复写入，服务端查出第一次的结果原样返回，不会产生两条脏记录。
+   客户端超时重试带着相同的 `Idempotency-Key` 再次打过来时，`actions` 表上的联合唯一索引（按 `(user_id/tenant_id, idem_key)` 隔离作用域，防跨租户冲突）直接拦截重复写入；服务端校验请求参数摘要（`req_hash`）一致后返回第一次的结果（摘要不一致则报 409/422 冲突），不会产生两条脏记录。
 2. **为什么必须写 `outbox_events` 表，而不是“写完 DB 顺手发一条 Kafka”？**
    如果“写 DB 成功 → 还没发 MQ 进程被 OOM Kill”，数据就永远丢了，服务 B 永远不知道这件事发生过；反过来先发 MQ 再写 DB，如果 DB 回滚了，服务 B 就会收到幽灵事件。把业务记录和待发事件写进**同一个本地数据库事务**，借 MySQL/PG 的 ACID 保证“要么都有，要么都没有”。
 3. **Relay 投递允许重复，下游消费必须幂等**：

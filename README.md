@@ -17,6 +17,9 @@ MIT课程[《Distributed Systems 》](http://nil.csail.mit.edu/6.824/2016/schedu
   - lab4 分片键值服务：`shardmaster`、`shardkv`、`viewservice`、`paxos-shardkv`、`paxos-shardmaster`
   - lab5 主副本复制：`pbservice`、`lockservice`
   - `main/` 为各实验的客户端与服务端程序（wc、ii、diskvd、pbc、pbd、lockc、lockd、viewd）
++ **Go 工程延伸文档（`docs/`）**：
+  - [Go 分布式系统架构入门教程（CloudWeGo / go-zero 视角）](./docs/architecture/README.md)：从 6.824 原理到生产微服务架构、读写路径、稳定性治理、框架选型与进阶变体
+  - [Go 分布式组件与消息队列选型速查](./docs/go-ecosystem.md)：覆盖 Go 生态 90+ 分布式存储、协调、队列、RPC 与可观测组件
 
 #### 资料推荐
 + [《大规模分布式存储系统》](https://book.douban.com/subject/25723658/)

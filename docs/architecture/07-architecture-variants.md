@@ -1,4 +1,4 @@
-# 第 7 章：常规架构的边界——常见进阶变体
+# 第 7 章：常规架构的边界与进阶变体
 
 > **本章核心问题**：是不是所有分布式系统都能套前 6 章的“无状态微服务 + DB + MQ”模板？哪些场景会打破常规假设，架构必须怎么变形？
 
@@ -31,7 +31,7 @@ flowchart TB
 
     subgraph P2["平面 2：长连接接入与信令面 (有状态, 零业务, 极少重启)"]
         GW["Access Gateway (Netpoll / gnet)"]
-        Route["在线路由表 (Redis Hash: uid -> device_id -> gw_addr)"]
+        Route["在线路由表 (Redis Hash: route:{uid} / field=device_id -> gw_addr+ts)"]
         GW -.-> Route
     end
 
@@ -56,7 +56,7 @@ flowchart TB
 这个变体里最核心的 4 个设计要点（也是普通微服务里学不到的）：
 
 1. **接入网关必须独立且零业务逻辑**：长连接维护（`access-gw`）与业务（`im-svc`/`call-svc`）分离。业务每天发版，百万长连接不断线；网关升级时分批下发带随机抖动的 `Reconnect` 指令，防止断线重连惊群打穿登录鉴权。
-2. **定向 RPC 推送而非随机负载均衡**：给某用户推消息时，先查在线路由表拿到目标 `gw_addr`，用 Kitex `callopt.WithHostPort(gwAddr)`（配连接多路复用）直连那台网关；群消息按 `gw_addr` 分组聚合，每台网关只发一次 `BatchPush`。
+2. **定向 RPC 推送而非随机负载均衡**：给某用户推消息时，先查在线路由表拿到目标 `gw_addr`（注意 Redis 7.4 之前 Hash 单字段无独立 `HEXPIRE` TTL，值内需带心跳时间戳并定期清理，或改用单设备独立 Key），用 Kitex `callopt.WithHostPort(gwAddr)`（配连接多路复用）直连那台网关；群消息按 `gw_addr` 分组聚合，每台网关只发一次 `BatchPush`。
 3. **消息可靠不靠 Push，靠“Seq + 推拉结合”**：每个会话单调递增 `seq`，消息落库成功即确认；Push 丢了没关系，客户端检测到 `push.seq > local_seq + 1` 时主动走 HTTP `Sync` 拉空洞补齐（类似 6.824 的状态机同步）。
 4. **控制信令与媒体房各管一摊**：LiveKit 只负责 WebRTC 媒体房生命周期，不管“呼叫振铃、30s 无人接听超时、多端抢接停振”；这些业务状态机由 `call-svc` 管理，通过签发短 TTL LiveKit JWT 放行入房，再消费 LiveKit Webhook（验签 + 幂等 + 防乱序）完成对账与话单回写。
 
@@ -80,7 +80,7 @@ flowchart TB
 
 **架构变形**：
 - 业务在线库（MySQL/PG）绝不直接扛分析型大查询（OLAP）。
-- 走独立数据管道：`业务服务/Binlog -> Kafka -> 流计算（Flink/Benthos） -> 列式分析库（ClickHouse / Doris）`，读写和存储引擎彻底隔离。
+- 走独立数据管道：`业务服务/Binlog -> Kafka -> 流计算 / ETL 管道（有状态聚合用 Flink，轻量无状态清洗路由用 Redpanda Connect，原 Benthos） -> 列式分析库（ClickHouse / Doris）`，读写和存储引擎彻底隔离。
 
 ---
 

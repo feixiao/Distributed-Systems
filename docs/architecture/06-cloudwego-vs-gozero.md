@@ -23,10 +23,10 @@
 | **HTTP / BFF** | `rest`（基于标准 `net/http`） | `Hertz`（默认 `Netpoll`，可切标准库） |
 | **内部 RPC** | `zRPC`（封装 `google.golang.org/grpc`） | `Kitex`（自研 `Netpoll` + TTHeader/gRPC） |
 | **IDL 与代码生成** | `goctl`（`.api` + `.proto` + `.sql` 全链路生成） | `hz` + `kitex`（专注接口与极速编解码生成） |
-| **数据与缓存层** | 内置 `sqlx` + `sqlc`（自带单行缓存旁路模板） | 不绑定，自选 GORM / Ent / sqlx + `go-redis` |
+| **数据与缓存层** | 内置 `core/stores/sqlx` + `core/stores/sqlc`（自带单行缓存旁路模板，注意非第三方 `sqlc.dev`） | 不绑定，自选 GORM / Ent / sqlx + `go-redis` |
 | **内置稳定性** | BBR 自适应降载 + SRE 熔断 + Redis 限流（开箱默认开） | 并发/QPS 限流 + 熔断 + 重试预算 + Backup Request |
 | **服务发现** | 内置 etcd / K8s Endpoints / 直连 | 插件化（etcd / Nacos / Consul / K8s / DNS） |
-| **Service Mesh** | 走标准 gRPC + Envoy Sidecar | 支持 Sidecar，也支持 **Proxyless xDS**（免 Sidecar 两跳延迟） |
+| **Service Mesh** | 走标准 gRPC + Envoy Sidecar（底层 gRPC 亦支持原生 Proxyless xDS） | 支持 Sidecar，也提供一等集成的 **Proxyless xDS**（免 Sidecar 两跳延迟） |
 | **多语言互通** | 通过标准 gRPC / Protobuf 互通 | 原生覆盖 Thrift/Protobuf/gRPC，且与字节开源 Rust 框架 **Volo** 生态同源 |
 
 ---
@@ -86,7 +86,7 @@ my-project/
 
 选完框架后，服务发现和治理建议按服务数量分阶段演进，不要在只有 3 个服务时就硬上 Istio：
 
-1. **阶段 1（< 15 个服务）**：直接用 **K8s Service / Headless Endpoints** 做发现（go-zero 原生支持 `k8s://` target），无需额外维护 etcd/Nacos 集群；日志和指标先跑起来。
+1. **阶段 1（< 15 个服务）**：直接用 **K8s Headless Service + Endpoints/EndpointSlices** 做客户端发现（go-zero 原生支持 `k8s://` target；HTTP 短连接可用普通 ClusterIP Service，但 gRPC/Kitex 长连接必须走 Headless 避免 L4 负载不均），无需额外维护 etcd/Nacos 集群；日志和指标先跑起来。
 2. **阶段 2（15–150 个服务）**：引入独立的 **etcd / Nacos / Consul** 管理服务发现与动态配置热更新；全量接入 **OpenTelemetry**；启用超时传递、熔断、限流与灰度泳道标签路由。
 3. **阶段 3（> 150 个服务 / 多语言混栈）**：引入 **Istio** 统一控制面下发流量治理与 mTLS 加密规则；Go 侧对延迟敏感的核心链路在 CloudWeGo Kitex 上切 **Proxyless xDS**。
 
@@ -106,4 +106,4 @@ my-project/
 2. 如果你的项目只有 4 个 Go 微服务，并且已经跑在 Kubernetes 上，额外再搭一套 3 节点 etcd 集群专门给微服务做注册中心，收益和成本分别是什么？
 
 ---
-[← 上一章：分布式稳定性四件套](./05-resilience.md) | [目录](./README.md) | [下一章：常规架构的边界：进阶变体 →](./07-architecture-variants.md)
+[← 上一章：分布式稳定性四件套](./05-resilience.md) | [目录](./README.md) | [下一章：常规架构的边界与进阶变体 →](./07-architecture-variants.md)
