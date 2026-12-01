@@ -8,8 +8,9 @@
 //
 // Output:
 //
-//	METRIC coverage=<covered>/<total>   primary
-//	METRIC words=<non-ws runes>         secondary
+//	METRIC coverage=<covered>   primary (out of 25 checklist entries)
+//	METRIC total=<25>           secondary
+//	METRIC words=<non-ws runes> secondary
 //
 // plus one human-readable line per uncovered entry. Always exits 0 on a
 // successful run, regardless of the measured coverage.
@@ -148,6 +149,7 @@ func main() {
 		}
 	}
 
-	fmt.Printf("METRIC coverage=%d/%d\n", covered, len(checklist))
+	fmt.Printf("METRIC coverage=%d\n", covered)
+	fmt.Printf("METRIC total=%d\n", len(checklist))
 	fmt.Printf("METRIC words=%d\n", totalWords)
 }
