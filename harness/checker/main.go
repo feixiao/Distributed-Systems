@@ -8,8 +8,8 @@
 //
 // Output:
 //
-//	METRIC coverage=<covered>   primary (out of 25 checklist entries)
-//	METRIC total=<25>           secondary
+//	METRIC coverage=<covered>   primary (out of len(checklist) entries)
+//	METRIC total=<N>            secondary
 //	METRIC words=<non-ws runes> secondary
 //
 // plus one human-readable line per uncovered entry. Always exits 0 on a
@@ -38,10 +38,20 @@ var checklist = []entry{
 	{"CockroachDB", []string{"cockroachdb"}, 40},
 	{"TiDB", []string{"tidb"}, 40},
 	{"FoundationDB", []string{"foundationdb", "fdb-go"}, 40},
+	{"Cassandra", []string{"cassandra", "gocql"}, 40},
+	{"MongoDB", []string{"mongodb"}, 40},
+	{"Vitess", []string{"vitess"}, 40},
+	{"Dgraph", []string{"dgraph", "dgo"}, 40},
+	{"TiKV", []string{"tikv"}, 40},
 
 	// 编排与服务发现
 	{"Kubernetes", []string{"kubernetes", "k8s", "client-go", "controller-runtime"}, 40},
 	{"Memberlist (gossip)", []string{"memberlist", "gossip"}, 40},
+	{"Nacos", []string{"nacos"}, 40},
+	{"Envoy xDS", []string{"go-control-plane", "envoy"}, 40},
+
+	// P2P
+	{"libp2p", []string{"libp2p"}, 40},
 
 	// 消息队列 / 流
 	{"NATS", []string{"nats.go", "nats"}, 40},
@@ -54,19 +64,27 @@ var checklist = []entry{
 	{"ZeroMQ", []string{"zeromq", "pebble"}, 40},
 	{"Amazon SQS", []string{"sqs", "amazon sqs"}, 40},
 	{"Amazon Kinesis", []string{"kinesis"}, 40},
+	{"Apache RocketMQ", []string{"rocketmq"}, 40},
+	{"Redpanda", []string{"redpanda"}, 40},
+	{"IBM MQ", []string{"ibm mq", "ibmmq"}, 40},
+	{"Benthos", []string{"benthos"}, 40},
 
 	// RPC 与微服务
 	{"gRPC", []string{"grpc"}, 40},
 	{"Dubbo-Go", []string{"dubbo"}, 40},
+	{"Apache Thrift", []string{"thrift"}, 40},
 
 	// 任务队列
 	{"asynq", []string{"asynq"}, 40},
 	{"River", []string{"river"}, 40},
+	{"Machinery", []string{"machinery"}, 40},
 
 	// 可观测性
 	{"Prometheus", []string{"prometheus"}, 40},
 	{"VictoriaMetrics", []string{"victoriametrics"}, 40},
 	{"OpenTelemetry", []string{"opentelemetry", "otel-go"}, 40},
+	{"Jaeger", []string{"jaeger"}, 40},
+	{"Zipkin", []string{"zipkin"}, 40},
 }
 
 func main() {
