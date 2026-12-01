@@ -1,6 +1,6 @@
 # Go 生态常见分布式系统与消息队列
 
-本文总结 Go 生态中常见的分布式系统组件与消息队列，共 10 类 58 个条目：共识与 KV/存储、共识协议库、区块链、编排与服务发现、P2P、分布式缓存、消息队列/流、RPC 与微服务、任务队列、可观测性。每条目给出定位、常用 Go 客户端/库与典型适用场景；文末附选型速查表。
+本文总结 Go 生态中常见的分布式系统组件与消息队列，共 10 类 75 个条目：共识与 KV/分布式存储、共识协议库、区块链、编排/服务发现与工作流、P2P、分布式缓存、消息队列/流、RPC 与微服务、任务队列、可观测性。每条目给出定位、常用 Go 客户端/库与典型适用场景；文末附选型速查表。
 
 ## 条目清单
 
@@ -43,6 +43,18 @@ Amazon DynamoDB 是 AWS 全托管的分布式键值/宽列 NoSQL 数据库（单
 ### Elasticsearch
 Elasticsearch（及社区分支 OpenSearch）是分布式全文搜索与分析引擎，Go 侧主流客户端为官方 `elastic/go-elasticsearch/v8`（OpenSearch 对应 `opensearch-project/opensearch-go/v4`；老项目常见 `olivere/elastic`）。适合全文检索、复杂聚合分析与日志检索管道。
 
+### MinIO
+MinIO 是用 Go 编写的高性能 S3 兼容分布式对象存储（纠删码、Bitrot 防护、多租户与跨站点复制），官方 Go 客户端为 `github.com/minio/minio-go/v7`（也可直接用 `aws-sdk-go-v2/service/s3`）。适合私有化/云原生大对象存储、AI 数据湖与备份归档。
+
+### ClickHouse
+ClickHouse 是 C++ 编写的分布式列式 OLAP 分析数据库（MergeTree 引擎、分布式表分片与高压缩比），官方 Go 驱动为 `github.com/ClickHouse/clickhouse-go/v2`（支持原生 TCP 协议批量写入与 `database/sql` 接口）。适合日志分析、实时报表、可观测性底层存储与海量事件聚合查询。
+
+### SeaweedFS
+SeaweedFS 是用 Go 编写的分布式对象与文件存储系统（受 Facebook Haystack 论文启发，Master 仅管 Volume 元数据以实现 O(1) 寻址），提供 Filer、S3 网关、POSIX FUSE 与跨数据中心同步。适合海量小文件存储、冷热分层与轻量自托管分布式文件系统。
+
+### IPFS (Kubo)
+IPFS（参考实现 Kubo，`github.com/ipfs/kubo`，Go 编写）是去中心化的内容寻址分布式文件系统，底层基于 libp2p 与 IPLD/DAG 分块，通过 CID 校验数据完整性。适合去中心化分发、防篡改归档、Web3 元数据存储与弱中心内容共享网络。
+
 ### go-raft (go.etcd.io/raft)
 `go.etcd.io/raft` 是 Raft 共识算法的官方 Go 实现（从 etcd 抽出），纯进程内共识核心：状态机快照、日志压缩、领导转移、快照恢复，不含网络层与存储。用 Go 自研 Raft 存储服务时的标准底座，etcd 即其参考实现。
 
@@ -51,6 +63,9 @@ Elasticsearch（及社区分支 OpenSearch）是分布式全文搜索与分析�
 
 ### CometBFT
 CometBFT（Tendermint 0.37 后的社区延续，`cometbft/cometbft`）是 Go 编写的 BFT 共识引擎，提供 P2P 网络、共识协议、Tendermint RPC 与应用 ABCI 接口，是 Cosmos SDK 区块链的共识底座，亦可作为独立库嵌入自研应用。
+
+### Dragonboat
+`github.com/lni/dragonboat/v4`（稳定标签 v3，master 为 v4）是 Go 生态高性能 Multi-Raft 共识库，支持单进程内同时调度数千个独立 Raft 分片组、并发状态机、非投票 Witness/Observer 节点与磁盘快照。适合在 Go 中构建多分区强一致分布式存储或数据库引擎。
 
 ### Hyperledger Fabric
 Hyperledger Fabric 是 Linux 基金会开源的企业级许可链（联盟链）平台，核心节点（Peer/Orderer）与链码运行时均用 Go 编写，支持 Raft 排序、通道隔离与可插拔身份认证；官方 Go 客户端为 `hyperledger/fabric-gateway`（gRPC 网关模型）。适合供应链溯源、跨机构清结算等联盟链场景。
@@ -73,6 +88,12 @@ Istio 是 CNCF 服务网格，控制面用 Go 编写（`istio.io/istio`），Go 
 ### k3s
 k3s 是 Rancher/CNCF 用 Go 编写的轻量级 Kubernetes 发行版，将控制面与常用组件打包为单一二进制，默认以 SQLite（或嵌入式 etcd）替代重型集群部署，内存占用极低，API 与标准 K8s 完全兼容（Go 侧仍用 `client-go`/`controller-runtime`）。适合边缘计算、IoT 网关、CI 测试与资源受限环境。
 
+### HashiCorp Nomad
+Nomad 是 HashiCorp 用 Go 编写的轻量级分布式工作负载编排器（内部以 Raft + Serf/Memberlist 管理集群状态），单一二进制即可调度容器、原生二进制、Java 与批处理任务，官方 Go 客户端为 `github.com/hashicorp/nomad/api`。适合比 Kubernetes 更轻量的混合工作负载编排场景。
+
+### Temporal
+Temporal 是用 Go 编写（Server 端）的分布式持久化执行（Durable Execution）与工作流编排引擎，官方 Go SDK 为 `go.temporal.io/sdk`，通过确定性事件溯源自动恢复长生命周期流程、重试 Activity、管理定时与 Saga 补偿。适合订单履约、支付编排、跨微服务可靠长事务与 AI Agent 编排。
+
 ### libp2p
 `libp2p/go-libp2p` 是 Go 的模块化 P2P 网络栈（传输/TLS/multiplex/路由/DHT 可插拔组合），是 IPFS 与 Filecoin 的底层网络层。适合构建去中心化节点网络、节点发现（Kademlia DHT）与点对点流式传输。
 
@@ -81,6 +102,9 @@ Memcached 是纯内存分布式缓存（无持久化、无复制），Go 客户�
 
 ### Redis
 Redis 是分布式内存数据结构存储（支持 String/Hash/List/Set/ZSet、Lua 脚本、哨兵与 Cluster 分片），Go 侧事实标准客户端为 `github.com/redis/go-redis/v9`（亦见高性能 RESP3 客户端 `rueian/rueidis`）。广泛用于热点缓存、分布式锁、限流计数与会话存储。
+
+### groupcache
+`github.com/golang/groupcache`（Brad Fitzpatrick 发起）是 Go 的嵌入式点对点分布式缓存库，无需独立缓存集群：进程间通过一致性哈希自动路由与单飞（singleflight）合并回源请求，热键自动多副本镜像。适合不可变数据的只读多级缓存与降低后端存储穿透压力。
 
 ### NATS
 NATS 是 Go 编写的高性能轻量消息系统，核心是低延迟（微秒级）发布/订阅与请求-响应，客户端 `nats.go` 由官方维护。适合微服务内部事件、服务网格旁路、高扇出场景；协议极简（非 HTTP），单集群延迟与吞吐在 Go 生态 MQ 中最佳。
@@ -130,6 +154,15 @@ IBM MQ 是企业级高可靠消息中间件（支持全局事务、强审计与�
 ### Benthos
 Benthos（现已并入 Redpanda 并更名为 Redpanda Connect，`redpanda-data/connect`）是用 Go 编写的声明式流处理与数据管道工具（单二进制），连接器覆盖 Kafka、NATS、S3、HTTP 等数百种源与目标，内置 Bloblang 映射语言、缓冲与背压控制。适合日志/事件管道的轻量 ETL、协议桥接与数据路由。
 
+### NSQ
+NSQ 是用 Go 编写的实时分布式消息平台（无单点、`nsqd` 独立部署 + `nsqlookupd` 服务发现），官方 Go 客户端为 `github.com/nsqio/go-nsq`，内存优先并支持溢写磁盘，默认至少一次投递。适合部署极简、水平易扩的实时异步消息分发与解耦管道。
+
+### Watermill
+`github.com/ThreeDotsLabs/watermill` 是 Go 生态主流的事件驱动消息抽象与路由库，通过统一的 Publisher/Subscriber 接口与中间件机制（重试、限流、毒丸队列、CQRS、Outbox）屏蔽底层队列差异，内置 Kafka、NATS、RabbitMQ、Redis Streams、SQL、GCP Pub/Sub 等插件。适合希望业务逻辑与具体 MQ 解耦的 Go 微服务。
+
+### Google Cloud Pub/Sub
+Google Cloud Pub/Sub 是 GCP 全托管的全球分布式发布/订阅消息服务（支持至少一次/恰好一次投递、消息排序键、死信队列与自动扩缩容），官方 Go 客户端为 `cloud.google.com/go/pubsub`。适合 GCP 云上异步事件总线、跨区域数据摄取与无服务器工作流集成。
+
 ### gRPC
 gRPC 是 Google 的 RPC 框架，Go 官方客户端 `google.golang.org/grpc` 基于 HTTP/2 + Protobuf，支持四种流模式、拦截器、负载均衡与 xDS 集成，是 Go 微服务间同步通信的事实标准，通常配合 Envoy/Linkerd 做服务网格数据面。
 
@@ -141,6 +174,18 @@ Thrift 是 Apache 的多语言 RPC/IDL 框架（二进制紧凑、跨语言代�
 
 ### go-micro
 `go-micro`（`go-micro.dev/v5` / `v6`）是 Go 生态老牌可插拔微服务框架，将服务发现（Consul/etcd/mDNS）、传输、编解码、消息代理与配置抽象为统一接口，支持开箱即用的微服务脚手架。适合希望一站式组装发现/RPC/事件代理的中小团队；大型云原生项目如今更倾向直接组合 gRPC + K8s + OTel。
+
+### ConnectRPC
+ConnectRPC（`connectrpc.com/connect`，由 Buf 维护）是 Go 现代化的 Protobuf RPC 框架，一套标准 `net/http` 处理器同时兼容 Connect（JSON/Protobuf）、gRPC 与 gRPC-Web 三种协议，直接复用 Go 标准 HTTP 中间件与 HTTP/2/HTTP/3 生态。适合需要同时服务后端 gRPC 与浏览器端调用的 Go 服务。
+
+### CloudWeGo Kitex
+Kitex（`github.com/cloudwego/kitex`，字节跳动开源）是 Go 高性能微服务 RPC 框架，内置自研网络库 Netpoll、代码生成级零拷贝序列化（Thrift/Protobuf）与丰富治理插件（服务发现、熔断、重试、限流）。适合超大规模、高并发低延迟的 Go 内部微服务体系。
+
+### Kratos
+Kratos（`github.com/go-kratos/kratos/v2`，B 站开源）是面向工程化的 Go 微服务框架，以 Protobuf 统一定义 HTTP/gRPC 接口与错误码，内置中间件链、配置中心、服务注册发现（etcd/Consul/Nacos）与 OpenTelemetry 集成。适合中大型 Go 团队标准化微服务研发。
+
+### go-zero
+go-zero（`github.com/zeromicro/go-zero`）是 Go 云原生微服务框架，配套 `goctl` 代码生成器与内置自适应降载、熔断、限流、分布式缓存及 etcd 服务发现，兼顾 REST API 网关与 zRPC（基于 gRPC）。在国内 Go 互联网团队中落地广泛，适合强调开发效率与内置弹性的业务系统。
 
 ### asynq
 `hibiken/asynq` 是基于 Redis 的 Go 任务队列库：单库单进程即可运行，支持定时/周期任务、优先级、重试（指数退避）、多队列并发与 Web 管理面板（asynqmon）。适合中小项目用 Redis 替代 Celery 类方案的轻量异步任务。
@@ -178,24 +223,32 @@ Grafana Loki 是 Go 编写的日志聚合系统（类 Prometheus 的 label 模�
 ### InfluxDB
 InfluxDB 是专注时间序列的数据库（v1/v2 用 Go 编写、支持 Flux 查询；v3 核心基于 Rust/Apache Arrow 并回归 SQL），官方 Go 客户端为 `influxdata/influxdb-client-go/v2` 与 `InfluxCommunity/influxdb3-go`，支持 Line Protocol 批量写入。适合自托管指标、IoT 传感与高频计量场景。
 
+### Grafana Tempo
+Grafana Tempo 是用 Go 编写的分布式追踪后端，完全依赖对象存储（S3/GCS/MinIO）保存 Trace 而无需重量级全文索引，原生支持 OTLP/Jaeger/Zipkin 摄入并与 Prometheus/Loki 通过 Exemplar/TraceQL 联动。适合高基数、低成本的大规模链路追踪存储。
+
+### Grafana Pyroscope
+Grafana Pyroscope 是用 Go 编写的持续性能剖析（Continuous Profiling）平台，官方 Go SDK 为 `github.com/grafana/pyroscope-go`（亦支持从 `net/http/pprof` 拉取），持续采集线上 CPU、堆内存、Goroutine 与锁竞争火焰图。适合生产环境常态化定位 Go 性能瓶颈与内存泄漏。
+
 ## 选型速查
 
 | 需求 | 首选 | 备选 |
 |---|---|---|
-| 微服务内部事件 | NATS (+JetStream) | Benthos/Redpanda Connect、RocketMQ |
+| 微服务内部事件 | NATS (+JetStream) | NSQ、Watermill（多 MQ 抽象）、Benthos/Redpanda Connect |
 | 高吞吐事件管道 | Kafka | Pulsar、Redpanda |
 | 企业复杂路由/可靠投递 | RabbitMQ | AMQP 1.0、ActiveMQ、IBM MQ |
 | 国内流量削峰/事务消息 | RocketMQ | Kafka |
-| 云内免运维队列 | SQS | Kinesis（流） |
+| 云内免运维队列/事件 | SQS / GCP Pub/Sub | Kinesis（流） |
 | 轻量任务队列 | asynq（Redis）/ river（PG） | Machinery |
+| 持久化长流程/工作流 | Temporal | 自建状态机 + MQ |
 | 强一致 KV/选主 | etcd | Consul、TiKV |
-| 自研共识内核 | go.etcd.io/raft | hashicorp/raft、CometBFT (BFT) |
-| 内存缓存 | Redis (`go-redis`) | Memcached |
+| 自研共识内核 | go.etcd.io/raft | hashicorp/raft、Dragonboat（Multi-Raft）、CometBFT |
+| 内存缓存 | Redis (`go-redis`) | Memcached、groupcache（嵌入式 P2P） |
 | 分布式 SQL | CockroachDB | TiDB（MySQL 系）、Vitess（分片） |
+| 对象/文件/OLAP 存储 | MinIO / ClickHouse | SeaweedFS、IPFS (Kubo) |
 | NoSQL / 搜索 | Cassandra / MongoDB / DynamoDB | Dgraph（图）、Elasticsearch（搜索） |
-| 同步 RPC / 微服务框架 | gRPC | Thrift（老系统互通）、Dubbo-Go、go-micro |
-| 服务发现/网格/边缘编排 | K8s + client-go | Consul、Nacos、Istio、Envoy xDS、k3s |
+| 同步 RPC / 微服务框架 | gRPC / ConnectRPC | Kitex、Kratos、go-zero、Dubbo-Go、Thrift、go-micro |
+| 服务发现/网格/编排 | K8s + client-go | Nomad、Consul、Nacos、Istio、Envoy xDS、k3s |
 | 联盟链 | Hyperledger Fabric | CometBFT + Cosmos SDK |
 | 指标与可视化 | Prometheus + Grafana | VictoriaMetrics、InfluxDB |
 | 日志 | Grafana Loki | OTel Logs 直推后端 |
-| 追踪 | OpenTelemetry | Jaeger、Zipkin（OpenTracing 仅存量迁移） |
+| 追踪与剖析 | OpenTelemetry + Tempo/Jaeger | Zipkin、Pyroscope（持续 Profiling） |

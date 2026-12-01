@@ -46,11 +46,16 @@ var checklist = []entry{
 	{"TiKV", []string{"tikv"}, 40},
 	{"DynamoDB", []string{"dynamodb"}, 40},
 	{"Elasticsearch", []string{"elasticsearch", "opensearch", "olivere/elastic"}, 40},
+	{"MinIO", []string{"minio"}, 40},
+	{"ClickHouse", []string{"clickhouse"}, 40},
+	{"SeaweedFS", []string{"seaweedfs"}, 40},
+	{"IPFS (Kubo)", []string{"ipfs", "kubo"}, 40},
 
 	// 共识协议库
 	{"go-raft", []string{"etcd.io/raft", "go-raft"}, 40},
 	{"hashicorp/raft", []string{"hashicorp/raft"}, 40},
 	{"CometBFT", []string{"cometbft", "tendermint"}, 40},
+	{"Dragonboat", []string{"dragonboat"}, 40},
 
 	// 区块链
 	{"Hyperledger Fabric", []string{"hyperledger", "fabric-gateway"}, 40},
@@ -62,6 +67,8 @@ var checklist = []entry{
 	{"Envoy xDS", []string{"go-control-plane", "envoy"}, 40},
 	{"Istio", []string{"istio"}, 40},
 	{"k3s", []string{"k3s"}, 40},
+	{"HashiCorp Nomad", []string{"nomad"}, 40},
+	{"Temporal", []string{"temporal"}, 40},
 
 	// P2P
 	{"libp2p", []string{"libp2p"}, 40},
@@ -69,6 +76,7 @@ var checklist = []entry{
 	// 分布式缓存
 	{"Memcached", []string{"memcached", "gomemcache"}, 40},
 	{"Redis", []string{"redis"}, 40},
+	{"groupcache", []string{"groupcache"}, 40},
 
 	// 消息队列 / 流
 	{"NATS", []string{"nats.go", "nats"}, 40},
@@ -87,12 +95,19 @@ var checklist = []entry{
 	{"Redpanda", []string{"redpanda"}, 40},
 	{"IBM MQ", []string{"ibm mq", "ibmmq"}, 40},
 	{"Benthos", []string{"benthos", "redpanda connect"}, 40},
+	{"NSQ", []string{"nsq", "go-nsq"}, 40},
+	{"Watermill", []string{"watermill"}, 40},
+	{"Google Cloud Pub/Sub", []string{"google cloud pub/sub", "gcp pub/sub"}, 40},
 
 	// RPC 与微服务
 	{"gRPC", []string{"grpc"}, 40},
 	{"Dubbo-Go", []string{"dubbo"}, 40},
 	{"Apache Thrift", []string{"thrift"}, 40},
 	{"go-micro", []string{"go-micro"}, 40},
+	{"ConnectRPC", []string{"connectrpc"}, 40},
+	{"CloudWeGo Kitex", []string{"kitex"}, 40},
+	{"Kratos", []string{"kratos"}, 40},
+	{"go-zero", []string{"go-zero"}, 40},
 
 	// 任务队列
 	{"asynq", []string{"asynq"}, 40},
@@ -109,6 +124,8 @@ var checklist = []entry{
 	{"Zipkin", []string{"zipkin"}, 40},
 	{"Grafana Loki", []string{"loki"}, 40},
 	{"InfluxDB", []string{"influxdb"}, 40},
+	{"Grafana Tempo", []string{"tempo"}, 40},
+	{"Grafana Pyroscope", []string{"pyroscope"}, 40},
 }
 
 func main() {
