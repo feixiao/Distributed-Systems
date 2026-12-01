@@ -20,6 +20,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"unicode"
 )
@@ -43,11 +44,16 @@ var checklist = []entry{
 	{"Vitess", []string{"vitess"}, 40},
 	{"Dgraph", []string{"dgraph", "dgo"}, 40},
 	{"TiKV", []string{"tikv"}, 40},
+	{"DynamoDB", []string{"dynamodb"}, 40},
+	{"Elasticsearch", []string{"elasticsearch", "opensearch", "olivere/elastic"}, 40},
 
 	// 共识协议库
 	{"go-raft", []string{"etcd.io/raft", "go-raft"}, 40},
 	{"hashicorp/raft", []string{"hashicorp/raft"}, 40},
 	{"CometBFT", []string{"cometbft", "tendermint"}, 40},
+
+	// 区块链
+	{"Hyperledger Fabric", []string{"hyperledger", "fabric-gateway"}, 40},
 
 	// 编排与服务发现
 	{"Kubernetes", []string{"kubernetes", "k8s", "client-go", "controller-runtime"}, 40},
@@ -55,33 +61,38 @@ var checklist = []entry{
 	{"Nacos", []string{"nacos"}, 40},
 	{"Envoy xDS", []string{"go-control-plane", "envoy"}, 40},
 	{"Istio", []string{"istio"}, 40},
+	{"k3s", []string{"k3s"}, 40},
 
 	// P2P
 	{"libp2p", []string{"libp2p"}, 40},
 
 	// 分布式缓存
 	{"Memcached", []string{"memcached", "gomemcache"}, 40},
+	{"Redis", []string{"redis"}, 40},
 
 	// 消息队列 / 流
 	{"NATS", []string{"nats.go", "nats"}, 40},
 	{"NATS JetStream", []string{"jetstream"}, 40},
-	{"Kafka", []string{"kafka", "sarama", "kafka-go"}, 40},
+	{"Kafka", []string{"kafka", "sarama", "kafka-go", "franz-go"}, 40},
 	{"RabbitMQ", []string{"rabbitmq", "amqp091-go", "streadway/amqp"}, 40},
+	{"AMQP 1.0", []string{"amqp 1.0", "amqp1.0", "go-amqp"}, 40},
+	{"ActiveMQ", []string{"activemq"}, 40},
 	{"Apache Pulsar", []string{"pulsar"}, 40},
-	{"Redis Streams", []string{"redis"}, 40},
+	{"Redis Streams", []string{"redis streams"}, 40},
 	{"MQTT", []string{"mqtt", "paho.mqtt.golang"}, 40},
-	{"ZeroMQ", []string{"zeromq", "pebble"}, 40},
+	{"ZeroMQ", []string{"zeromq", "pebbe/zmq4"}, 40},
 	{"Amazon SQS", []string{"sqs", "amazon sqs"}, 40},
 	{"Amazon Kinesis", []string{"kinesis"}, 40},
 	{"Apache RocketMQ", []string{"rocketmq"}, 40},
 	{"Redpanda", []string{"redpanda"}, 40},
 	{"IBM MQ", []string{"ibm mq", "ibmmq"}, 40},
-	{"Benthos", []string{"benthos"}, 40},
+	{"Benthos", []string{"benthos", "redpanda connect"}, 40},
 
 	// RPC 与微服务
 	{"gRPC", []string{"grpc"}, 40},
 	{"Dubbo-Go", []string{"dubbo"}, 40},
 	{"Apache Thrift", []string{"thrift"}, 40},
+	{"go-micro", []string{"go-micro"}, 40},
 
 	// 任务队列
 	{"asynq", []string{"asynq"}, 40},
@@ -92,6 +103,8 @@ var checklist = []entry{
 	{"Prometheus", []string{"prometheus"}, 40},
 	{"VictoriaMetrics", []string{"victoriametrics"}, 40},
 	{"OpenTelemetry", []string{"opentelemetry", "otel-go"}, 40},
+	{"OpenTracing", []string{"opentracing"}, 40},
+	{"Grafana", []string{"grafana"}, 40},
 	{"Jaeger", []string{"jaeger"}, 40},
 	{"Zipkin", []string{"zipkin"}, 40},
 	{"Grafana Loki", []string{"loki"}, 40},
@@ -154,24 +167,84 @@ func main() {
 		sections[heading] = body
 	}
 
-	covered := 0
-	for _, e := range checklist {
-		found := false
-		for h, n := range sections {
-			if n < e.minRunes {
+	// Match each checklist entry to a distinct qualifying section (1-to-1),
+	// preferring exact heading matches first, then longest-alias matches so
+	// specific entries (e.g. "Redis Streams", "Grafana Loki") claim their own
+	// sections before shorter prefixes ("Redis", "Grafana").
+	headings := make([]string, 0, len(sections))
+	for h := range sections {
+		headings = append(headings, h)
+	}
+	sort.Strings(headings)
+
+	used := make(map[string]bool, len(sections))
+	matched := make([]bool, len(checklist))
+
+	// Pass 1: exact heading match against canonical name or any alias.
+	for i, e := range checklist {
+		for _, h := range headings {
+			if used[h] || sections[h] < e.minRunes {
+				continue
+			}
+			if h == strings.ToLower(e.name) {
+				used[h] = true
+				matched[i] = true
+				break
+			}
+			for _, a := range e.aliases {
+				if h == strings.ToLower(a) {
+					used[h] = true
+					matched[i] = true
+					break
+				}
+			}
+			if matched[i] {
+				break
+			}
+		}
+	}
+
+	// Pass 2: substring alias match, longest alias first.
+	order := make([]int, 0, len(checklist))
+	for i := range checklist {
+		if !matched[i] {
+			order = append(order, i)
+		}
+	}
+	maxAliasLen := func(e entry) int {
+		m := 0
+		for _, a := range e.aliases {
+			if len(a) > m {
+				m = len(a)
+			}
+		}
+		return m
+	}
+	sort.SliceStable(order, func(a, b int) bool {
+		return maxAliasLen(checklist[order[a]]) > maxAliasLen(checklist[order[b]])
+	})
+	for _, i := range order {
+		e := checklist[i]
+		for _, h := range headings {
+			if used[h] || sections[h] < e.minRunes {
 				continue
 			}
 			for _, a := range e.aliases {
 				if strings.Contains(h, strings.ToLower(a)) {
-					found = true
+					used[h] = true
+					matched[i] = true
 					break
 				}
 			}
-			if found {
+			if matched[i] {
 				break
 			}
 		}
-		if found {
+	}
+
+	covered := 0
+	for i, e := range checklist {
+		if matched[i] {
 			covered++
 		} else {
 			fmt.Printf("uncovered: %s (aliases: %s)\n", e.name, strings.Join(e.aliases, ", "))
