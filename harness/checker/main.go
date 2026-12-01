@@ -44,14 +44,23 @@ var checklist = []entry{
 	{"Dgraph", []string{"dgraph", "dgo"}, 40},
 	{"TiKV", []string{"tikv"}, 40},
 
+	// 共识协议库
+	{"go-raft", []string{"etcd.io/raft", "go-raft"}, 40},
+	{"hashicorp/raft", []string{"hashicorp/raft"}, 40},
+	{"CometBFT", []string{"cometbft", "tendermint"}, 40},
+
 	// 编排与服务发现
 	{"Kubernetes", []string{"kubernetes", "k8s", "client-go", "controller-runtime"}, 40},
 	{"Memberlist (gossip)", []string{"memberlist", "gossip"}, 40},
 	{"Nacos", []string{"nacos"}, 40},
 	{"Envoy xDS", []string{"go-control-plane", "envoy"}, 40},
+	{"Istio", []string{"istio"}, 40},
 
 	// P2P
 	{"libp2p", []string{"libp2p"}, 40},
+
+	// 分布式缓存
+	{"Memcached", []string{"memcached", "gomemcache"}, 40},
 
 	// 消息队列 / 流
 	{"NATS", []string{"nats.go", "nats"}, 40},
@@ -85,6 +94,8 @@ var checklist = []entry{
 	{"OpenTelemetry", []string{"opentelemetry", "otel-go"}, 40},
 	{"Jaeger", []string{"jaeger"}, 40},
 	{"Zipkin", []string{"zipkin"}, 40},
+	{"Grafana Loki", []string{"loki"}, 40},
+	{"InfluxDB", []string{"influxdb"}, 40},
 }
 
 func main() {
