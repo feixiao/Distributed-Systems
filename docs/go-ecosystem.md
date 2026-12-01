@@ -159,9 +159,12 @@ InfluxDB 是 Go 编写的时间序列数据库（v2 Flux 查询 / v3 回归 SQL 
 | 云内免运维队列 | SQS | Kinesis（流） |
 | 轻量任务队列 | asynq（Redis）/ river（PG） | Machinery |
 | 强一致 KV/选主 | etcd | Consul、TiKV |
+| 自研共识内核 | go.etcd.io/raft | hashicorp/raft、CometBFT (BFT) |
+| 内存缓存 | go-redis | Memcached |
 | 分布式 SQL | CockroachDB | TiDB（MySQL 系）、Vitess（分片） |
 | NoSQL 宽列/文档 | Cassandra / MongoDB | Dgraph（图） |
 | 同步 RPC | gRPC | Thrift（老系统互通）、Dubbo-Go |
-| 服务发现/网格 | K8s + client-go | Consul、Nacos、go-control-plane |
-| 指标 | Prometheus + client_golang | VictoriaMetrics |
+| 服务发现/网格 | K8s + client-go | Consul、Nacos、Istio、go-control-plane |
+| 指标 | Prometheus + client_golang | VictoriaMetrics、InfluxDB |
+| 日志 | Loki | OTel Logs 直推后端 |
 | 追踪 | OpenTelemetry | Jaeger、Zipkin |
