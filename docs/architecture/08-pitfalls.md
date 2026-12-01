@@ -72,4 +72,4 @@
 `IDL 生成 -> BFF 调 RPC -> Redis+DB 读路径 -> Outbox+MQ 写路径 -> OpenTelemetry 看见一条完整 Trace`。亲手连通过一次，整张架构图就真正长在你脑子里了。
 
 ---
-[← 上一章：常规架构的边界与进阶变体](./07-architecture-variants.md) | [目录](./README.md)
+[← 上一章：常规架构的边界与进阶变体](./07-architecture-variants.md) | [目录](./README.md) | [进入实战篇：典型应用场景 →](./scenarios/README.md)

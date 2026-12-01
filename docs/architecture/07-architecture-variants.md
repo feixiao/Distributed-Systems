@@ -60,6 +60,8 @@ flowchart TB
 3. **消息可靠不靠 Push，靠“Seq + 推拉结合”**：每个会话单调递增 `seq`，消息落库成功即确认；Push 丢了没关系，客户端检测到 `push.seq > local_seq + 1` 时主动走 HTTP `Sync` 拉空洞补齐（类似 6.824 的状态机同步）。
 4. **控制信令与媒体房各管一摊**：LiveKit 只负责 WebRTC 媒体房生命周期，不管“呼叫振铃、30s 无人接听超时、多端抢接停振”；这些业务状态机由 `call-svc` 管理，通过签发短 TTL LiveKit JWT 放行入房，再消费 LiveKit Webhook（验签 + 幂等 + 防乱序）完成对账与话单回写。
 
+> **完整工程蓝图**（含百万长连接平滑迁移、Redis 路由表清理、单聊/群聊表结构、`call-svc` 状态机与 LiveKit Webhook 防乱序）：见 [场景 4：即时通讯与音视频通话](./scenarios/04-im-rtc.md)。
+
 ---
 
 ## 7.2 变体二：跨天长流程编排（Durable Execution）
@@ -70,6 +72,8 @@ flowchart TB
 **架构变形**：
 - 不要用“定时任务扫 MySQL 状态表 + 写满 `if status == 3`”硬扛复杂长流程。
 - 引入持久化工作流引擎（如 Go 编写的 **Temporal**，见 [`../go-ecosystem.md`](../go-ecosystem.md)）：用普通 Go 代码写流程逻辑，引擎通过确定性事件溯源把每一步结果持久化，进程崩了重启后自动从断点续跑，原生接管长定时器、退避重试与 Saga 补偿。
+
+> **完整工程蓝图**（含 SSE 流式控制面 + Temporal 执行面分离、确定性约束、幂等 Tool Activity、人工审批 Signal 与 TPM 限流）：见 [场景 6：长流程编排与 AI Agent 执行平台](./scenarios/06-durable-workflow-ai-agent.md)。
 
 ---
 
