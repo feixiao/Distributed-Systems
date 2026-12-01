@@ -14,7 +14,7 @@ func check(t *testing.T, groups []int, ck *Clerk) {
 		t.Fatalf("wanted %v groups, got %v", len(groups), len(c.Groups))
 	}
 
-	// are the groups as expected?
+	// 组是否如预期？
 	for _, g := range groups {
 		_, ok := c.Groups[g]
 		if ok != true {
@@ -22,7 +22,7 @@ func check(t *testing.T, groups []int, ck *Clerk) {
 		}
 	}
 
-	// any un-allocated shards?
+	// 有没有未被分配的 shard？
 	if len(groups) > 0 {
 		for s, g := range c.Shards {
 			_, ok := c.Groups[g]
@@ -32,7 +32,7 @@ func check(t *testing.T, groups []int, ck *Clerk) {
 		}
 	}
 
-	// more or less balanced sharding?
+	// shard 划分是否大致均衡？
 	counts := map[int]int{}
 	for _, g := range c.Shards {
 		counts[g] += 1

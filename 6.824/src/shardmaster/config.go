@@ -19,7 +19,7 @@ func randstring(n int) string {
 	return s[0:n]
 }
 
-// Randomize server handles
+// 随机化服务器句柄
 func random_handles(kvh []*labrpc.ClientEnd) []*labrpc.ClientEnd {
 	sa := make([]*labrpc.ClientEnd, len(kvh))
 	copy(sa, kvh)
@@ -37,7 +37,7 @@ type config struct {
 	n            int
 	servers      []*ShardMaster
 	saved        []*raft.Persister
-	endnames     [][]string // names of each server's sending ClientEnds
+	endnames     [][]string // 每个服务器的发送端 ClientEnd 名字
 	clerks       map[*Clerk][]string
 	nextClientId int
 }
@@ -52,7 +52,7 @@ func (cfg *config) cleanup() {
 	}
 }
 
-// Maximum log size across all servers
+// 所有服务器中日志的最大大小
 func (cfg *config) LogSize() int {
 	logsize := 0
 	for i := 0; i < cfg.n; i++ {
@@ -64,18 +64,18 @@ func (cfg *config) LogSize() int {
 	return logsize
 }
 
-// attach server i to servers listed in to
-// caller must hold cfg.mu
+// 把服务器 i 连接到 to 中列出的服务器
+// 调用者必须持有 cfg.mu
 func (cfg *config) connectUnlocked(i int, to []int) {
 	// log.Printf("connect peer %d to %v\n", i, to)
 
-	// outgoing socket files
+	// 发送端套接字
 	for j := 0; j < len(to); j++ {
 		endname := cfg.endnames[i][to[j]]
 		cfg.net.Enable(endname, true)
 	}
 
-	// incoming socket files
+	// 接收端套接字
 	for j := 0; j < len(to); j++ {
 		endname := cfg.endnames[to[j]][i]
 		cfg.net.Enable(endname, true)
@@ -88,12 +88,12 @@ func (cfg *config) connect(i int, to []int) {
 	cfg.connectUnlocked(i, to)
 }
 
-// detach server i from the servers listed in from
-// caller must hold cfg.mu
+// 把服务器 i 与 from 中列出的服务器断开
+// 调用者必须持有 cfg.mu
 func (cfg *config) disconnectUnlocked(i int, from []int) {
 	// log.Printf("disconnect peer %d from %v\n", i, from)
 
-	// outgoing socket files
+	// 发送端套接字
 	for j := 0; j < len(from); j++ {
 		if cfg.endnames[i] != nil {
 			endname := cfg.endnames[i][from[j]]
@@ -101,7 +101,7 @@ func (cfg *config) disconnectUnlocked(i int, from []int) {
 		}
 	}
 
-	// incoming socket files
+	// 接收端套接字
 	for j := 0; j < len(from); j++ {
 		if cfg.endnames[j] != nil {
 			endname := cfg.endnames[from[j]][i]
@@ -132,7 +132,7 @@ func (cfg *config) ConnectAll() {
 	}
 }
 
-// Sets up 2 partitions with connectivity between servers in each  partition.
+// 划分出两个分区，同一分区内的服务器之间保持连通。
 func (cfg *config) partition(p1 []int, p2 []int) {
 	cfg.mu.Lock()
 	defer cfg.mu.Unlock()
@@ -147,14 +147,14 @@ func (cfg *config) partition(p1 []int, p2 []int) {
 	}
 }
 
-// Create a clerk with clerk specific server names.
-// Give it connections to all of the servers, but for
-// now enable only connections to servers in to[].
+// 创建一个使用专属服务器名字的 clerk。
+// 给它到所有服务器的连接，但目前只启用
+// 到 to[] 中那些服务器的连接。
 func (cfg *config) makeClient(to []int) *Clerk {
 	cfg.mu.Lock()
 	defer cfg.mu.Unlock()
 
-	// a fresh set of ClientEnds.
+	// 一套全新的 ClientEnd。
 	ends := make([]*labrpc.ClientEnd, cfg.n)
 	endnames := make([]string, cfg.n)
 	for j := 0; j < cfg.n; j++ {
@@ -181,7 +181,7 @@ func (cfg *config) deleteClient(ck *Clerk) {
 	delete(cfg.clerks, ck)
 }
 
-// caller should hold cfg.mu
+// 调用者应持有 cfg.mu
 func (cfg *config) ConnectClientUnlocked(ck *Clerk, to []int) {
 	// log.Printf("ConnectClient %v to %v\n", ck, to)
 	endnames := cfg.clerks[ck]
@@ -197,7 +197,7 @@ func (cfg *config) ConnectClient(ck *Clerk, to []int) {
 	cfg.ConnectClientUnlocked(ck, to)
 }
 
-// caller should hold cfg.mu
+// 调用者应持有 cfg.mu
 func (cfg *config) DisconnectClientUnlocked(ck *Clerk, from []int) {
 	// log.Printf("DisconnectClient %v from %v\n", ck, from)
 	endnames := cfg.clerks[ck]
@@ -213,25 +213,25 @@ func (cfg *config) DisconnectClient(ck *Clerk, from []int) {
 	cfg.DisconnectClientUnlocked(ck, from)
 }
 
-// Shutdown a server by isolating it
+// 通过隔离来关闭一台服务器
 func (cfg *config) ShutdownServer(i int) {
 	cfg.mu.Lock()
 	defer cfg.mu.Unlock()
 
 	cfg.disconnectUnlocked(i, cfg.All())
 
-	// disable client connections to the server.
-	// it's important to do this before creating
-	// the new Persister in saved[i], to avoid
-	// the possibility of the server returning a
-	// positive reply to an Append but persisting
-	// the result in the superseded Persister.
+	// 断开客户端到该服务器的连接。
+	// 在创建 saved[i] 中的新 Persister 之前做这一步很重要，
+	// 以避免这样一种可能：
+	// 服务器对一个 Append 请求返回了肯定应答，
+	// 却把结果持久化到了已被替换的
+	// Persister 中。
 	cfg.net.DeleteServer(i)
 
-	// a fresh persister, in case old instance
-	// continues to update the Persister.
-	// but copy old persister's content so that we always
-	// pass Make() the last persisted state.
+	// 一个全新的 persister，以防旧实例
+	// 还在继续更新 Persister。
+	// 但要先复制旧 persister 的内容，这样我们总是
+	// 把最后一次持久化的状态传给 Make()。
 	if cfg.saved[i] != nil {
 		cfg.saved[i] = cfg.saved[i].Copy()
 	}
@@ -245,28 +245,28 @@ func (cfg *config) ShutdownServer(i int) {
 	}
 }
 
-// If restart servers, first call ShutdownServer
+// 如果要重启服务器，先调用 ShutdownServer
 func (cfg *config) StartServer(i int) {
 	cfg.mu.Lock()
 
-	// a fresh set of outgoing ClientEnd names.
+	// 一套全新的发送端 ClientEnd 名字。
 	cfg.endnames[i] = make([]string, cfg.n)
 	for j := 0; j < cfg.n; j++ {
 		cfg.endnames[i][j] = randstring(20)
 	}
 
-	// a fresh set of ClientEnds.
+	// 一套全新的 ClientEnd。
 	ends := make([]*labrpc.ClientEnd, cfg.n)
 	for j := 0; j < cfg.n; j++ {
 		ends[j] = cfg.net.MakeEnd(cfg.endnames[i][j])
 		cfg.net.Connect(cfg.endnames[i][j], j)
 	}
 
-	// a fresh persister, so old instance doesn't overwrite
-	// new instance's persisted state.
-	// give the fresh persister a copy of the old persister's
-	// state, so that the spec is that we pass StartKVServer()
-	// the last persisted state.
+	// 一个全新的 persister，这样旧实例就不会覆盖
+	// 新实例的持久化状态。
+	// 给新 persister 一份旧 persister 状态的副本，
+	// 因为按规格要求，我们要把最后一次
+	// 持久化的状态传给 StartKVServer()。
 	if cfg.saved[i] != nil {
 		cfg.saved[i] = cfg.saved[i].Copy()
 	} else {
@@ -298,7 +298,7 @@ func (cfg *config) Leader() (bool, int) {
 	return false, 0
 }
 
-// Partition servers into 2 groups and put current leader in minority
+// 把服务器分成两个组，并让当前 leader 处于少数派一方
 func (cfg *config) make_partition() ([]int, []int) {
 	_, l := cfg.Leader()
 	p1 := make([]int, cfg.n/2+1)
@@ -328,9 +328,9 @@ func make_config(t *testing.T, n int, unreliable bool) *config {
 	cfg.saved = make([]*raft.Persister, cfg.n)
 	cfg.endnames = make([][]string, cfg.n)
 	cfg.clerks = make(map[*Clerk][]string)
-	cfg.nextClientId = cfg.n + 1000 // client ids start 1000 above the highest serverid
+	cfg.nextClientId = cfg.n + 1000 // 客户端 id 从最高服务器 id 之上 1000 开始
 
-	// create a full set of KV servers.
+	// 创建一整套 KV 服务器。
 	for i := 0; i < cfg.n; i++ {
 		cfg.StartServer(i)
 	}

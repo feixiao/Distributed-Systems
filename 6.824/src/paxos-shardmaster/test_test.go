@@ -29,8 +29,8 @@ func cleanup(sma []*ShardMaster) {
 }
 
 //
-// maybe should take a cka[] and find the server with
-// the highest Num.
+// 也许应该接受一个 cka[]，
+// 并找到 Num 最大的那个服务器。
 //
 func check(t *testing.T, groups []int64, ck *Clerk) {
 	c := ck.Query(-1)
@@ -38,7 +38,7 @@ func check(t *testing.T, groups []int64, ck *Clerk) {
 		t.Fatalf("wanted %v groups, got %v", len(groups), len(c.Groups))
 	}
 
-	// are the groups as expected?
+	// 组（groups）是否符合预期？
 	for _, g := range groups {
 		_, ok := c.Groups[g]
 		if ok != true {
@@ -46,7 +46,7 @@ func check(t *testing.T, groups []int64, ck *Clerk) {
 		}
 	}
 
-	// any un-allocated shards?
+	// 有没有未分配的 shard？
 	if len(groups) > 0 {
 		for s, g := range c.Shards {
 			_, ok := c.Groups[g]
@@ -56,7 +56,7 @@ func check(t *testing.T, groups []int64, ck *Clerk) {
 		}
 	}
 
-	// more or less balanced sharding?
+	// 分片是否大致均衡？
 	counts := map[int64]int{}
 	for _, g := range c.Shards {
 		counts[g] += 1
@@ -297,9 +297,9 @@ func TestUnreliable(t *testing.T) {
 	}
 	for i := 0; i < nservers; i++ {
 		sma[i] = StartServer(kvh, i)
-		// don't turn on unreliable because the assignment
-		// doesn't require the shardmaster to detect duplicate
-		// client requests.
+		// 不打开 unreliable，因为这个作业
+		// 并不要求 shardmaster 能检测
+		// 重复的客户端请求。
 		// sma[i].setunreliable(true)
 	}
 
@@ -323,7 +323,7 @@ func TestUnreliable(t *testing.T) {
 			cka[1+(rand.Int()%2)].Join(gid+1000, []string{"a", "b", "c"})
 			cka[1+(rand.Int()%2)].Join(gid, []string{"a", "b", "c"})
 			cka[1+(rand.Int()%2)].Leave(gid + 1000)
-			// server 0 won't be able to hear any RPCs.
+			// 0 号服务器将收不到任何 RPC。
 			os.Remove(kvh[0])
 		}(xi)
 	}

@@ -12,49 +12,49 @@ import "sync/atomic"
 type ViewServer struct {
 	mu       sync.Mutex
 	l        net.Listener
-	dead     int32 // for testing
-	rpccount int32 // for testing
+	dead     int32 // 用于测试
+	rpccount int32 // 用于测试
 	me       string
 
 
-	// Your declarations here.
+	// 你的声明放这里。
 }
 
 //
-// server Ping RPC handler.
+// 服务器 Ping RPC 处理器。
 //
 func (vs *ViewServer) Ping(args *PingArgs, reply *PingReply) error {
 
-	// Your code here.
+	// 你的代码放这里。
 
 	return nil
 }
 
 //
-// server Get() RPC handler.
+// 服务器 Get() RPC 处理器。
 //
 func (vs *ViewServer) Get(args *GetArgs, reply *GetReply) error {
 
-	// Your code here.
+	// 你的代码放这里。
 
 	return nil
 }
 
 
 //
-// tick() is called once per PingInterval; it should notice
-// if servers have died or recovered, and change the view
-// accordingly.
+// tick() 每 PingInterval 被调用一次；它应该
+// 注意到哪些服务器死亡或恢复，并
+// 相应地更改视图。
 //
 func (vs *ViewServer) tick() {
 
-	// Your code here.
+	// 你的代码放这里。
 }
 
 //
-// tell the server to shut itself down.
-// for testing.
-// please don't change these two functions.
+// 让服务器关闭自己。
+// 用于测试。
+// 请不要修改这两个函数。
 //
 func (vs *ViewServer) Kill() {
 	atomic.StoreInt32(&vs.dead, 1)
@@ -62,13 +62,13 @@ func (vs *ViewServer) Kill() {
 }
 
 //
-// has this server been asked to shut down?
+// 该服务器是否被要求关闭？
 //
 func (vs *ViewServer) isdead() bool {
 	return atomic.LoadInt32(&vs.dead) != 0
 }
 
-// please don't change this function.
+// 请不要修改这个函数。
 func (vs *ViewServer) GetRPCCount() int32 {
 	return atomic.LoadInt32(&vs.rpccount)
 }
@@ -76,25 +76,25 @@ func (vs *ViewServer) GetRPCCount() int32 {
 func StartServer(me string) *ViewServer {
 	vs := new(ViewServer)
 	vs.me = me
-	// Your vs.* initializations here.
+	// 你的 vs.* 初始化代码放这里。
 
-	// tell net/rpc about our RPC server and handlers.
+	// 向 net/rpc 告知我们的 RPC 服务器和处理器。
 	rpcs := rpc.NewServer()
 	rpcs.Register(vs)
 
-	// prepare to receive connections from clients.
-	// change "unix" to "tcp" to use over a network.
-	os.Remove(vs.me) // only needed for "unix"
+	// 准备接收来自客户端的连接。
+	// 把 "unix" 改成 "tcp" 就可以通过网络使用。
+	os.Remove(vs.me) // 只在 "unix" 时需要
 	l, e := net.Listen("unix", vs.me)
 	if e != nil {
 		log.Fatal("listen error: ", e)
 	}
 	vs.l = l
 
-	// please don't change any of the following code,
-	// or do anything to subvert it.
+	// 请不要修改下面的任何代码，
+	// 也不要做任何篡改它的尝试。
 
-	// create a thread to accept RPC connections from clients.
+	// 创建一个线程来接受来自客户端的 RPC 连接。
 	go func() {
 		for vs.isdead() == false {
 			conn, err := vs.l.Accept()
@@ -111,7 +111,7 @@ func StartServer(me string) *ViewServer {
 		}
 	}()
 
-	// create a thread to call tick() periodically.
+	// 创建一个线程来定期调用 tick()。
 	go func() {
 		for vs.isdead() == false {
 			vs.tick()

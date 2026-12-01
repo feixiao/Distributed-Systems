@@ -1,12 +1,12 @@
 package main
 
 //
-// start a diskvd server. it's a member of some replica
-// group, which has other members, and it needs to know
-// how to talk to the members of the shardmaster service.
-// used by ../diskv/test_test.go
+// 启动一个 diskvd 服务器。它是某个复制组的
+// 成员，该组还有其他成员，并且它需要知道
+// 如何与 shardmaster 服务的成员通信。
+// 被 ../diskv/test_test.go 使用
 //
-// arguments:
+// 参数：
 //   -g groupid
 //   -m masterport1 -m masterport2 ...
 //   -s replicaport1 -s replicaport2 ...
@@ -28,12 +28,12 @@ func usage() {
 }
 
 func main() {
-	var gid int64 = -1     // my replica group ID
-	masters := []string{}  // ports of shardmasters
-	replicas := []string{} // ports of servers in my replica group
-	me := -1               // my index in replicas[]
+	var gid int64 = -1     // 我的复制组 ID
+	masters := []string{}  // shardmaster 各服务器的端口
+	replicas := []string{} // 我的复制组中各服务器的端口
+	me := -1               // 我在 replicas[] 中的下标
 	unreliable := false
-	dir := "" // store persistent data here
+	dir := "" // 在这里存储持久化数据
 	restart := false
 
 	for i := 1; i+1 < len(os.Args); i += 2 {
@@ -67,7 +67,7 @@ func main() {
 	srv := diskv.StartServer(gid, masters, replicas, me, dir, restart)
 	srv.Setunreliable(unreliable)
 
-	// for safety, force quit after 10 minutes.
+	// 为了安全，10 分钟后强制退出。
 	time.Sleep(10 * 60 * time.Second)
 	mep, _ := os.FindProcess(os.Getpid())
 	mep.Kill()

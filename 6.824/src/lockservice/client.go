@@ -5,12 +5,12 @@ import "fmt"
 
 
 //
-// the lockservice Clerk lives in the client
-// and maintains a little state.
+// lockservice 的 Clerk 位于客户端，
+// 并维护少量的状态。
 //
 type Clerk struct {
-	servers [2]string // primary port, backup port
-	// Your definitions here.
+	servers [2]string // 主服务器端口，备份服务器端口
+	// 你的定义放在这里。
 }
 
 
@@ -18,26 +18,26 @@ func MakeClerk(primary string, backup string) *Clerk {
 	ck := new(Clerk)
 	ck.servers[0] = primary
 	ck.servers[1] = backup
-	// Your initialization code here.
+	// 你的初始化代码放在这里。
 	return ck
 }
 
 //
-// call() sends an RPC to the rpcname handler on server srv
-// with arguments args, waits for the reply, and leaves the
-// reply in reply. the reply argument should be the address
-// of a reply structure.
+// call() 向服务器 srv 上名为 rpcname 的 handler
+// 发送一个 RPC，参数为 args，等待回复，并把回复
+// 保存在 reply 中。reply 参数应是
+// 回复结构体的地址。
 //
-// call() returns true if the server responded, and false
-// if call() was not able to contact the server. in particular,
-// reply's contents are valid if and only if call() returned true.
+// 返回值：如果服务器有响应返回 true；
+// 如果 call() 无法联系到服务器则返回 false。
+// 特别是，当且仅当 call() 返回 true 时 reply 的内容才有效。
 //
-// you should assume that call() will return an
-// error after a while if the server is dead.
-// don't provide your own time-out mechanism.
+// 应假定如果服务器已宕机，
+// call() 在等待一段时间后会返回一个错误。
+// 不要自己实现超时机制。
 //
-// please use call() to send all RPCs, in client.go and server.go.
-// please don't change this function.
+// 在 client.go 和 server.go 中，请一律使用 call() 发送所有 RPC。
+// 请不要修改这个函数。
 //
 func call(srv string, rpcname string,
 	args interface{}, reply interface{}) bool {
@@ -57,19 +57,19 @@ func call(srv string, rpcname string,
 }
 
 //
-// ask the lock service for a lock.
-// returns true if the lock service
-// granted the lock, false otherwise.
+// 向锁服务申请一个锁。
+// 如果锁服务授予了锁返回 true，
+// 否则返回 false。
 //
-// you will have to modify this function.
+// 你将不得不修改这个函数。
 //
 func (ck *Clerk) Lock(lockname string) bool {
-	// prepare the arguments.
+	// 准备参数。
 	args := &LockArgs{}
 	args.Lockname = lockname
 	var reply LockReply
 
-	// send an RPC request, wait for the reply.
+	// 发送 RPC 请求，等待回复。
 	ok := call(ck.servers[0], "LockServer.Lock", args, &reply)
 	if ok == false {
 		return false
@@ -80,14 +80,14 @@ func (ck *Clerk) Lock(lockname string) bool {
 
 
 //
-// ask the lock service to unlock a lock.
-// returns true if the lock was previously held,
-// false otherwise.
+// 请求锁服务释放一个锁。
+// 如果该锁之前正被持有返回 true，
+// 否则返回 false。
 //
 
 func (ck *Clerk) Unlock(lockname string) bool {
 
-	// Your code here.
+	// 你的代码放在这里。
 
 	return false
 }

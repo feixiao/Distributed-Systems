@@ -36,7 +36,7 @@ func cleanup(kva []*KVPaxos) {
 	}
 }
 
-// predict effect of Append(k, val) if old value is prev.
+// 预测当旧值为 prev 时，Append(k, val) 的效果。
 func NextValue(prev string, val string) string {
 	return prev + val
 }
@@ -142,7 +142,7 @@ func TestDone(t *testing.T) {
 	runtime.GC()
 	var m0 runtime.MemStats
 	runtime.ReadMemStats(&m0)
-	// rtm's m0.Alloc is 2 MB
+	// rtm 的 m0.Alloc 是 2 MB
 
 	sz := 1000000
 	items := 10
@@ -159,9 +159,9 @@ func TestDone(t *testing.T) {
 		}
 	}
 
-	// Put and Get to each of the replicas, in case
-	// the Done information is piggybacked on
-	// the Paxos proposer messages.
+	// 向每个副本各做一次 Put 和 Get，以防
+	// Done 的信息是捎带在
+	// Paxos 提议者的消息上传播的。
 	for iters := 0; iters < 2; iters++ {
 		for pi := 0; pi < nservers; pi++ {
 			cka[pi].Put("a", "aa")
@@ -174,9 +174,9 @@ func TestDone(t *testing.T) {
 	runtime.GC()
 	var m1 runtime.MemStats
 	runtime.ReadMemStats(&m1)
-	// rtm's m1.Alloc is 45 MB
+	// rtm 的 m1.Alloc 是 45 MB
 
-	// fmt.Printf("  Memory: before %v, after %v\n", m0.Alloc, m1.Alloc)
+	// fmt.Printf("  内存: 之前 %v, 之后 %v\n", m0.Alloc, m1.Alloc)
 
 	allowed := m0.Alloc + uint64(nservers*items*sz*2)
 	if m1.Alloc > allowed {
@@ -337,8 +337,8 @@ func randclerk(kvh []string) *Clerk {
 	return MakeClerk(sa)
 }
 
-// check that all known appends are present in a value,
-// and are in order for each concurrent client.
+// 检查一个值中是否包含所有已知的 append，
+// 且对每个并发客户端都保持顺序。
 func checkAppends(t *testing.T, v string, counts []int) {
 	nclients := len(counts)
 	for i := 0; i < nclients; i++ {
@@ -583,14 +583,14 @@ func TestHole(t *testing.T) {
 
 		part(t, tag, nservers, []int{2, 3, 4}, []int{0, 1}, []int{})
 
-		// can majority partition make progress even though
-		// minority servers were interrupted in the middle of
-		// paxos agreements?
+		// 即使少数派服务器在
+		// paxos 协商进行到一半时被中断，
+		// 多数派分区是否仍能取得进展？
 		check(t, ck2, "q", "q")
 		ck2.Put("q", "qq")
 		check(t, ck2, "q", "qq")
 
-		// restore network, wait for all threads to exit.
+		// 恢复网络，等待所有线程退出。
 		part(t, tag, nservers, []int{0, 1, 2, 3, 4}, []int{}, []int{})
 		atomic.StoreInt32(&done, 1)
 		ok := true
@@ -635,7 +635,7 @@ func TestManyPartition(t *testing.T) {
 
 	done := int32(0)
 
-	// re-partition periodically
+	// 定期重新分区
 	ch1 := make(chan bool)
 	go func() {
 		defer func() { ch1 <- true }()

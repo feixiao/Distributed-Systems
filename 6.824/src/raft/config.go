@@ -1,11 +1,11 @@
 package raft
 
 //
-// support for Raft tester.
+// Raft测试框架的支持代码。
 //
-// we will use the original config.go to test your code for grading.
-// so, while you can modify this code to help you debug, please
-// test with the original before submitting.
+// 我们在评分时会使用最初的config.go来测试你们的代码。
+// 所以,虽然你们可以修改这段代码来帮助调试,但是
+// 请在提交之前先用最初的版本测试一遍。
 //
 // 我们使用最初的config.go文件分级测试你们的代码,所以你们可与修改这边的代码帮助你们调试，
 // 请在提交之前测试。
@@ -35,14 +35,14 @@ type config struct {
 	t         *testing.T
 	net       *labrpc.Network 	// 模拟网络
 	n         int			// 服务器的数量
-	done      int32 		// tell internal threads to die
+	done      int32 		// 通知内部线程退出
 	// 下面slice的长度都为n
 	rafts     []*Raft		// 管理主机实例,数量为n
-	applyErr  []string 		// from apply channel readers
-	connected []bool   		// whether each server is on the net
+	applyErr  []string 		// 来自apply channel读取者的错误信息
+	connected []bool   		// 每台服务器是否已接入网络
 	saved     []*Persister		// 数据持久化：Raft状态值和快照数据
-	endnames  [][]string   		// the port file names each sends to
-	logs      []map[int]int 	// copy of each server's committed entries,每台服务器的日志副本
+	endnames  [][]string   		// 各自发送目标的端口文件名
+	logs      []map[int]int 	// 每台服务器已提交日志条目的副本,每台服务器的日志副本
 }
 
 // 构建测试环境
@@ -63,14 +63,14 @@ func make_config(t *testing.T, n int, unreliable bool) *config {
 
 	cfg.net.LongDelays(true)	// 存在长延时的网络
 
-	// create a full set of Rafts.
+	// 创建一套完整的Raft。
 	// 创建raft集合(cfg.n × cfg.n个端点，因为需要互相连接),cfg.n个Raft实例
 	for i := 0; i < cfg.n; i++ {
 		cfg.logs[i] = map[int]int{}
 		cfg.start1(i)	// 构建节点之间的相互连接关系（创建Raft实例）
 	}
 
-	// connect everyone
+	// 把所有服务器都连接起来
 	// 连接每一个raft实例
 	for i := 0; i < cfg.n; i++ {
 		cfg.connect(i)
@@ -79,18 +79,18 @@ func make_config(t *testing.T, n int, unreliable bool) *config {
 	return cfg
 }
 
-// shut down a Raft server but save its persistent state.
+// 关闭一台Raft服务器,但保存其持久化状态。
 func (cfg *config) crash1(i int) {
 	cfg.disconnect(i)
-	cfg.net.DeleteServer(i) // disable client connections to the server.
+	cfg.net.DeleteServer(i) // 禁用对该服务器的客户端连接。
 
 	cfg.mu.Lock()
 	defer cfg.mu.Unlock()
 
-	// a fresh persister, in case old instance
-	// continues to update the Persister.
-	// but copy old persister's content so that we always
-	// pass Make() the last persisted state.
+	// 一个全新的persister,以防旧实例
+	// 继续更新这个Persister。
+	// 但先拷贝旧persister的内容,这样我们总是
+	// 把最后一次持久化的状态传给Make()。
 	if cfg.saved[i] != nil {
 		cfg.saved[i] = cfg.saved[i].Copy()
 	}
@@ -111,11 +111,11 @@ func (cfg *config) crash1(i int) {
 }
 
 //
-// start or re-start a Raft.
-// if one already exists, "kill" it first.
-// allocate new outgoing port file names, and a new
-// state persister, to isolate previous instance of
-// this server. since we cannot really kill it.
+// 启动或重新启动一个Raft。
+// 如果已经存在一个,先把它"杀死"。
+// 分配新的对外发送端口文件名,和新的
+// 状态持久化对象,以隔离该服务器之前的实例。
+// 因为我们无法真正杀掉它。
 //
 // 启动或者重新启动一个Raft实例,如果实例已经存在那么我们下“杀死”（译注：应该只是隔离，重新启动一个新的raft实例）。
 // 重新分配一个新的输出端口的文件名(???)和一个新的状态持久化对象，为了隔离之前本机的服务器实例。
@@ -123,15 +123,15 @@ func (cfg *config) crash1(i int) {
 func (cfg *config) start1(i int) {
 	cfg.crash1(i)
 
-	// a fresh set of outgoing ClientEnd names.
-	// so that old crashed instance's ClientEnds can't send.
+	// 一套全新的对外发送ClientEnd名字。
+	// 这样,已经崩溃的旧实例的ClientEnds就无法再发送。
 	// 一套新鲜的对外ClientEnd名字，所以旧的崩溃实例ClientEnds不能发送。
 	cfg.endnames[i] = make([]string, cfg.n)
 	for j := 0; j < cfg.n; j++ {
 		cfg.endnames[i][j] = randstring(20) // 随机产生的名字,这边产生 cfg.n个名字(需要连接到其他的服务器，创建不同的端点)
 	}
 
-	// a fresh set of ClientEnds.
+	// 一套全新的ClientEnds。
 	// 新鲜的ClientEnds集合
 	ends := make([]*labrpc.ClientEnd, cfg.n)
 	for j := 0; j < cfg.n; j++ {
@@ -145,10 +145,10 @@ func (cfg *config) start1(i int) {
 
 	cfg.mu.Lock()
 
-	// a fresh persister, so old instance doesn't overwrite
-	// new instance's persisted state.
-	// but copy old persister's content so that we always
-	// pass Make() the last persisted state.
+	// 一个全新的persister,这样旧实例就不会覆盖
+	// 新实例的持久化状态。
+	// 但先拷贝旧persister的内容,这样我们总是
+	// 把最后一次持久化的状态传给Make()。
 	// 一个新的持久化对象，
 	if cfg.saved[i] != nil {
 		cfg.saved[i] = cfg.saved[i].Copy()
@@ -158,14 +158,14 @@ func (cfg *config) start1(i int) {
 
 	cfg.mu.Unlock()
 
-	// listen to messages from Raft indicating newly committed messages.
+	// 监听Raft发出的、表示有新消息已提交的消息。
 	// 创建channel处理消息
 	applyCh := make(chan ApplyMsg)
 	go func() {
 		for m := range applyCh {
 			err_msg := ""
 			if m.UseSnapshot {
-				// ignore the snapshot
+				// 忽略这条快照消息
 				// 忽略快照
 			} else if v, ok := (m.Command).(int); ok {
 				cfg.mu.Lock()
@@ -174,7 +174,7 @@ func (cfg *config) start1(i int) {
 				// 遍历全部的日志系列
 				for j := 0; j < len(cfg.logs); j++ {
 					if old, oldok := cfg.logs[j][m.Index]; oldok && old != v {
-						// some server has already committed a different value for this entry!
+						// 某台服务器已经对这个条目提交了一个不同的值!
 						err_msg = fmt.Sprintf("commit index=%v server=%v %v != server=%v %v",
 							m.Index, i, m.Command, j, old)
 					}
@@ -197,8 +197,8 @@ func (cfg *config) start1(i int) {
 			if err_msg != "" {
 				log.Fatalf("apply error: %v\n", err_msg)
 				cfg.applyErr[i] = err_msg
-				// keep reading after error so that Raft doesn't block
-				// holding locks...
+				// 出错后继续读取,这样Raft就不会
+				// 在持有锁的情况下阻塞...
 			}
 		}
 	}()
@@ -227,10 +227,10 @@ func (cfg *config) cleanup() {
 	atomic.StoreInt32(&cfg.done, 1)
 }
 
-// attach server i to the net.
+// 把服务器i接入网络。
 // 使服务器在此网络上线
 func (cfg *config) connect(i int) {
-	// fmt.Printf("connect(%d)\n", i)
+	// fmt.Printf("连接服务器 %d\n", i)
 
 	cfg.connected[i] = true
 
@@ -240,7 +240,7 @@ func (cfg *config) connect(i int) {
 	// 1 : 1->0 1->1 1->2	10 11 12
 	// 2 : 2->0 2->1 2->2	20 21 22
 
-	// outgoing ClientEnds
+	// 出站(对外发送)的ClientEnds
 	// cfg.endnames[i][j] 是主动连接上来的，所以是outgoing ClientEnds
 	for j := 0; j < cfg.n; j++ {
 		if cfg.connected[j] {
@@ -249,7 +249,7 @@ func (cfg *config) connect(i int) {
 		}
 	}
 
-	// incoming ClientEnds
+	// 入站(接收)的ClientEnds
 	// cfg.endnames[j][i] 是被动连接， 所以是incoming ClientEnds
 	for j := 0; j < cfg.n; j++ {
 		if cfg.connected[j] {
@@ -259,13 +259,13 @@ func (cfg *config) connect(i int) {
 	}
 }
 
-// detach server i from the net.
+// 把服务器i从网络中断开。
 func (cfg *config) disconnect(i int) {
-	// fmt.Printf("disconnect(%d)\n", i)
+	// fmt.Printf("断开连接服务器 %d\n", i)
 
 	cfg.connected[i] = false
 
-	// outgoing ClientEnds
+	// 出站(对外发送)的ClientEnds
 	for j := 0; j < cfg.n; j++ {
 		if cfg.endnames[i] != nil {
 			endname := cfg.endnames[i][j]
@@ -273,7 +273,7 @@ func (cfg *config) disconnect(i int) {
 		}
 	}
 
-	// incoming ClientEnds
+	// 入站(接收)的ClientEnds
 	for j := 0; j < cfg.n; j++ {
 		if cfg.endnames[j] != nil {
 			endname := cfg.endnames[j][i]
@@ -294,8 +294,8 @@ func (cfg *config) setlongreordering(longrel bool) {
 	cfg.net.LongReordering(longrel)
 }
 
-// check that there's exactly one leader.
-// try a few times in case re-elections are needed.
+// 检查恰好只有一个leader。
+// 尝试几次,以防需要重新选举。
 // 检测是否存在领导者， 尝试几次，以便需要重新选举。
 func (cfg *config) checkOneLeader() int {
 	for iters := 0; iters < 10; iters++ {
@@ -328,7 +328,7 @@ func (cfg *config) checkOneLeader() int {
 	return -1
 }
 
-// check that everyone agrees on the term.
+// 检查所有服务器对term达成一致。
 func (cfg *config) checkTerms() int {
 	term := -1
 	for i := 0; i < cfg.n; i++ {
@@ -344,7 +344,7 @@ func (cfg *config) checkTerms() int {
 	return term
 }
 
-// check that there's no leader
+// 检查不存在leader
 func (cfg *config) checkNoLeader() {
 	for i := 0; i < cfg.n; i++ {
 		if cfg.connected[i] {
@@ -356,7 +356,7 @@ func (cfg *config) checkNoLeader() {
 	}
 }
 
-// how many servers think a log entry is committed?
+// 有多少台服务器认为某个日志条目已被提交?
 func (cfg *config) nCommitted(index int) (int, interface{}) {
 	count := 0
 	cmd := -1
@@ -381,8 +381,8 @@ func (cfg *config) nCommitted(index int) (int, interface{}) {
 	return count, cmd
 }
 
-// wait for at least n servers to commit.
-// but don't wait forever.
+// 等待至少n台服务器提交。
+// 但不要永远等待下去。
 func (cfg *config) wait(index int, n int, startTerm int) interface{} {
 	to := 10 * time.Millisecond
 	for iters := 0; iters < 30; iters++ {
@@ -397,8 +397,8 @@ func (cfg *config) wait(index int, n int, startTerm int) interface{} {
 		if startTerm > -1 {
 			for _, r := range cfg.rafts {
 				if t, _ := r.GetState(); t > startTerm {
-					// someone has moved on
-					// can no longer guarantee that we'll "win"
+					// 有人已经进入了新的term
+					// 无法再保证我们会"获胜"
 					return -1
 				}
 			}
@@ -412,19 +412,19 @@ func (cfg *config) wait(index int, n int, startTerm int) interface{} {
 	return cmd
 }
 
-// do a complete agreement.
-// it might choose the wrong leader initially,
-// and have to re-submit after giving up.
-// entirely gives up after about 10 seconds.
-// indirectly checks that the servers agree on the
-// same value, since nCommitted() checks this,
-// as do the threads that read from applyCh.
-// returns index.
+// 完成一次完整的一致性复制。
+// 最初可能会选错leader,
+// 放弃之后还得重新提交。
+// 大约10秒之后就完全放弃。
+// 间接地检查了所有服务器对
+// 同一个值达成一致,因为nCommitted()会检查这一点,
+// 读取applyCh的线程也会检查。
+// 返回index。
 func (cfg *config) one(cmd int, expectedServers int) int {
 	t0 := time.Now()
 	starts := 0
 	for time.Since(t0).Seconds() < 10 {
-		// try all the servers, maybe one is the leader.
+		// 尝试所有服务器,也许其中一台就是leader。
 		index := -1
 		for si := 0; si < cfg.n; si++ {
 			starts = (starts + 1) % cfg.n
@@ -444,15 +444,15 @@ func (cfg *config) one(cmd int, expectedServers int) int {
 		}
 
 		if index != -1 {
-			// somebody claimed to be the leader and to have
-			// submitted our command; wait a while for agreement.
+			// 有人声称自己是leader,并且
+			// 已经提交了我们的命令;等待一段时间以达成共识。
 			t1 := time.Now()
 			for time.Since(t1).Seconds() < 2 {
 				nd, cmd1 := cfg.nCommitted(index)
 				if nd > 0 && nd >= expectedServers {
-					// committed
+					// 已提交
 					if cmd2, ok := cmd1.(int); ok && cmd2 == cmd {
-						// and it was the command we submitted.
+						// 而且它正是我们提交的那条命令。
 						return index
 					}
 				}

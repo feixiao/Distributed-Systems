@@ -231,7 +231,7 @@ func TestForget(t *testing.T) {
 
 	fmt.Printf("Test: Forgetting ...\n")
 
-	// initial Min() correct?
+	// 初始的 Min() 是否正确？
 	for i := 0; i < npaxos; i++ {
 		m := pxa[i].Min()
 		if m > 0 {
@@ -247,7 +247,7 @@ func TestForget(t *testing.T) {
 
 	waitn(t, pxa, 0, npaxos)
 
-	// Min() correct?
+	// Min() 是否正确？
 	for i := 0; i < npaxos; i++ {
 		m := pxa[i].Min()
 		if m != 0 {
@@ -257,7 +257,7 @@ func TestForget(t *testing.T) {
 
 	waitn(t, pxa, 1, npaxos)
 
-	// Min() correct?
+	// Min() 是否正确？
 	for i := 0; i < npaxos; i++ {
 		m := pxa[i].Min()
 		if m != 0 {
@@ -265,7 +265,7 @@ func TestForget(t *testing.T) {
 		}
 	}
 
-	// everyone Done() -> Min() changes?
+	// 所有 peer 都调用 Done() 后，Min() 是否改变？
 	for i := 0; i < npaxos; i++ {
 		pxa[i].Done(0)
 	}
@@ -366,7 +366,7 @@ func TestManyForget(t *testing.T) {
 }
 
 //
-// does paxos forgetting actually free the memory?
+// 忘记实例后，paxos 是否真的释放了内存？
 //
 func TestForgetMem(t *testing.T) {
 	runtime.GOMAXPROCS(4)
@@ -391,7 +391,7 @@ func TestForgetMem(t *testing.T) {
 	runtime.GC()
 	var m0 runtime.MemStats
 	runtime.ReadMemStats(&m0)
-	// m0.Alloc about a megabyte
+	// m0.Alloc 大约 1 MB
 
 	for i := 1; i <= 10; i++ {
 		big := make([]byte, 1000000)
@@ -405,7 +405,7 @@ func TestForgetMem(t *testing.T) {
 	runtime.GC()
 	var m1 runtime.MemStats
 	runtime.ReadMemStats(&m1)
-	// m1.Alloc about 90 megabytes
+	// m1.Alloc 大约 90 MB
 
 	for i := 0; i < npaxos; i++ {
 		pxa[i].Done(10)
@@ -423,7 +423,7 @@ func TestForgetMem(t *testing.T) {
 	runtime.GC()
 	var m2 runtime.MemStats
 	runtime.ReadMemStats(&m2)
-	// m2.Alloc about 10 megabytes
+	// m2.Alloc 大约 10 MB
 
 	if m2.Alloc > (m1.Alloc / 2) {
 		t.Fatalf("memory use did not shrink enough")
@@ -454,7 +454,7 @@ func TestForgetMem(t *testing.T) {
 }
 
 //
-// does Max() work after Done()s?
+// 调用 Done() 之后 Max() 还能正确工作吗？
 //
 func TestDoneMax(t *testing.T) {
 	runtime.GOMAXPROCS(4)
@@ -485,7 +485,7 @@ func TestDoneMax(t *testing.T) {
 		pxa[i].Done(10)
 	}
 
-	// Propagate messages so everyone knows about Done(10)
+	// 传播消息，让所有 peer 都知道 Done(10)
 	for i := 0; i < npaxos; i++ {
 		pxa[i].Start(10, "z")
 	}
@@ -532,10 +532,10 @@ func TestRPCCount(t *testing.T) {
 		total1 += atomic.LoadInt32(&pxa[j].rpcCount)
 	}
 
-	// per agreement:
-	// 3 prepares
-	// 3 accepts
-	// 3 decides
+	// 每次达成一致需要：
+	// 3 次 prepare
+	// 3 次 accept
+	// 3 次 decide
 	expected1 := int32(ninst1 * npaxos * npaxos)
 	if total1 > expected1 {
 		t.Fatalf("too many RPCs for serial Start()s; %v instances, got %v, expected %v",
@@ -559,10 +559,10 @@ func TestRPCCount(t *testing.T) {
 	}
 	total2 -= total1
 
-	// worst case per agreement:
-	// Proposer 1: 3 prep, 3 acc, 3 decides.
-	// Proposer 2: 3 prep, 3 acc, 3 prep, 3 acc, 3 decides.
-	// Proposer 3: 3 prep, 3 acc, 3 prep, 3 acc, 3 prep, 3 acc, 3 decides.
+	// 每次达成一致的最坏情况：
+	// 提议者 1: 3 prep、3 acc、3 decides。
+	// 提议者 2: 3 prep、3 acc、3 prep、3 acc、3 decides。
+	// 提议者 3: 3 prep、3 acc、3 prep、3 acc、3 prep、3 acc、3 decides。
 	expected2 := int32(ninst2 * npaxos * 15)
 	if total2 > expected2 {
 		t.Fatalf("too many RPCs for concurrent Start()s; %v instances, got %v, expected %v",
@@ -573,7 +573,7 @@ func TestRPCCount(t *testing.T) {
 }
 
 //
-// many agreements (without failures)
+// 许多次达成一致（无故障）
 //
 func TestMany(t *testing.T) {
 	runtime.GOMAXPROCS(4)
@@ -595,8 +595,8 @@ func TestMany(t *testing.T) {
 
 	const ninst = 50
 	for seq := 1; seq < ninst; seq++ {
-		// only 5 active instances, to limit the
-		// number of file descriptors.
+		// 只保持 5 个活跃实例，
+		// 以限制文件描述符的数量。
 		for seq >= 5 && ndecided(t, pxa, seq-5) < npaxos {
 			time.Sleep(20 * time.Millisecond)
 		}
@@ -622,8 +622,8 @@ func TestMany(t *testing.T) {
 }
 
 //
-// a peer starts up, with proposal, after others decide.
-// then another peer starts, without a proposal.
+// 在其他 peer 已做出决定之后，一个 peer 带着提议启动。
+// 随后另一个 peer 不带任何提议地启动。
 //
 func TestOld(t *testing.T) {
 	runtime.GOMAXPROCS(4)
@@ -660,7 +660,7 @@ func TestOld(t *testing.T) {
 }
 
 //
-// many agreements, with unreliable RPC
+// 许多次达成一致，带不可靠的 RPC
 //
 func TestManyUnreliable(t *testing.T) {
 	runtime.GOMAXPROCS(4)
@@ -683,8 +683,8 @@ func TestManyUnreliable(t *testing.T) {
 
 	const ninst = 50
 	for seq := 1; seq < ninst; seq++ {
-		// only 3 active instances, to limit the
-		// number of file descriptors.
+		// 只保持 3 个活跃实例，
+		// 以限制文件描述符的数量。
 		for seq >= 3 && ndecided(t, pxa, seq-3) < npaxos {
 			time.Sleep(20 * time.Millisecond)
 		}
@@ -740,9 +740,9 @@ func part(t *testing.T, tag string, npaxos int, p1 []int, p2 []int, p3 []int) {
 				pj := port(tag, p[j])
 				err := os.Link(pj, ij)
 				if err != nil {
-					// one reason this link can fail is if the
-					// corresponding Paxos peer has prematurely quit and
-					// deleted its socket file (e.g., called px.Kill()).
+					// 这个链接可能失败的一个原因是
+					// 对应的 Paxos peer 提前退出，
+					// 并删除了它的 socket 文件（例如调用了 px.Kill()）。
 					t.Fatalf("os.Link(%v, %v): %v\n", pj, ij, err)
 				}
 			}
@@ -792,7 +792,7 @@ func TestPartition(t *testing.T) {
 
 	fmt.Printf("Test: All agree after full heal ...\n")
 
-	pxa[0].Start(seq, 1000) // poke them
+	pxa[0].Start(seq, 1000) // 刺激一下它们
 	pxa[4].Start(seq, 1004)
 	part(t, tag, npaxos, []int{0, 1, 2, 3, 4}, []int{}, []int{})
 
@@ -876,7 +876,7 @@ func TestLots(t *testing.T) {
 
 	done := int32(0)
 
-	// re-partition periodically
+	// 定期重新分区
 	ch1 := make(chan bool)
 	go func() {
 		defer func() { ch1 <- true }()
@@ -901,12 +901,12 @@ func TestLots(t *testing.T) {
 
 	seq := int32(0)
 
-	// periodically start a new instance
+	// 定期启动一个新实例
 	ch2 := make(chan bool)
 	go func() {
 		defer func() { ch2 <- true }()
 		for atomic.LoadInt32(&done) == 0 {
-			// how many instances are in progress?
+			// 有多少实例正在进行？
 			nd := 0
 			sq := int(atomic.LoadInt32(&seq))
 			for i := 0; i < sq; i++ {
@@ -924,7 +924,7 @@ func TestLots(t *testing.T) {
 		}
 	}()
 
-	// periodically check that decisions are consistent
+	// 定期检查各决定是否一致
 	ch3 := make(chan bool)
 	go func() {
 		defer func() { ch3 <- true }()
@@ -942,7 +942,7 @@ func TestLots(t *testing.T) {
 	<-ch2
 	<-ch3
 
-	// repair, then check that all instances decided.
+	// 修复网络，然后检查所有实例都已做出决定。
 	for i := 0; i < npaxos; i++ {
 		pxa[i].setunreliable(false)
 	}

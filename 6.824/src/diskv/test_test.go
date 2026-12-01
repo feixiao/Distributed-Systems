@@ -20,18 +20,18 @@ import "sync/atomic"
 
 type tServer struct {
 	p       *os.Process
-	port    string // this replica's port name
-	dir     string // directory for persistent data
-	started bool   // has started at least once already
+	port    string // 该副本的端口名
+	dir     string // 持久化数据的目录
+	started bool   // 是否至少已经启动过一次
 }
 
-// information about the servers of one replica group.
+// 一个复制组中各服务器的信息。
 type tGroup struct {
 	gid     int64
 	servers []*tServer
 }
 
-// information about all the servers of a k/v cluster.
+// 整个 k/v 集群中所有服务器的信息。
 type tCluster struct {
 	t           *testing.T
 	dir         string
@@ -54,9 +54,9 @@ func (tc *tCluster) newport() string {
 }
 
 //
-// start a k/v replica server process.
-// use separate process, rather than thread, so we
-// can kill a replica unexpectedly.
+// 启动一个 k/v 副本服务器进程。
+// 用单独的进程而不是线程，这样我们
+// 可以意外地 kill 掉一个副本。
 // ../main/diskvd
 //
 func (tc *tCluster) start1(gi int, si int) {
@@ -89,7 +89,7 @@ func (tc *tCluster) start1(gi int, si int) {
 	args = append(args, "-d")
 	args = append(args, s.dir)
 	args = append(args, "-r")
-	args = append(args, strconv.FormatBool(s.started)) // re-start?
+	args = append(args, strconv.FormatBool(s.started)) // 重启？
 
 	p, err := os.StartProcess(args[0], args, attr)
 	if err != nil {
@@ -130,10 +130,9 @@ func (tc *tCluster) cleanup() {
 		}
 	}
 
-	// this RemoveAll, along with the directory naming
-	// policy in setup(), means that you can't run
-	// concurrent tests. the reason is to avoid accumulating
-	// lots of stuff in /var/tmp on Athena.
+	// 这个 RemoveAll，连同 setup() 中的目录命名
+	// 策略，意味着你不能并发运行测试。原因是避免
+	// 在 Athena 的 /var/tmp 中堆积大量东西。
 	os.RemoveAll(tc.dir)
 }
 
@@ -157,7 +156,7 @@ func (tc *tCluster) leave(gi int) {
 	tc.mck.Leave(tc.groups[gi].gid)
 }
 
-// how many total bytes of file space in use?
+// 正在使用的文件空间总共有多少字节？
 func (tc *tCluster) space() int64 {
 	var bytes int64 = 0
 	ff := func(_ string, info os.FileInfo, err error) error {
@@ -173,7 +172,7 @@ func (tc *tCluster) space() int64 {
 func setup(t *testing.T, tag string, ngroups int, nreplicas int, unreliable bool) *tCluster {
 	runtime.GOMAXPROCS(4)
 
-	// compile ../main/diskvd.go
+	// 编译 ../main/diskvd.go
 	// cmd := exec.Command("go", "build", "-race", "diskvd.go")
 	cmd := exec.Command("go", "build", "diskvd.go")
 	cmd.Dir = "../main"
@@ -201,11 +200,11 @@ func setup(t *testing.T, tag string, ngroups int, nreplicas int, unreliable bool
 	for i := 0; i < nmasters; i++ {
 		tc.masterports[i] = tc.newport()
 	}
-	log.SetOutput(ioutil.Discard) // suppress method errors &c
+	log.SetOutput(ioutil.Discard) // 压制方法错误等
 	for i := 0; i < nmasters; i++ {
 		tc.masters[i] = shardmaster.StartServer(tc.masterports, i)
 	}
-	log.SetOutput(os.Stdout) // re-enable error output.
+	log.SetOutput(os.Stdout) // 重新启用错误输出。
 	tc.mck = tc.shardclerk()
 
 	tc.groups = make([]*tGroup, ngroups)
@@ -228,12 +227,12 @@ func setup(t *testing.T, tag string, ngroups int, nreplicas int, unreliable bool
 		}
 	}
 
-	// return smh, gids, ha, sa, clean
+	// 返回 tc
 	return tc
 }
 
 //
-// these tests are the same as in Lab 4.
+// 这些测试和 Lab 4 中的一样。
 //
 
 func Test4Basic(t *testing.T) {
@@ -260,7 +259,7 @@ func Test4Basic(t *testing.T) {
 		ck.Put(keys[i], vals[i])
 	}
 
-	// are keys still there after joins?
+	// join 之后 key 还在吗？
 	for gi := 1; gi < len(tc.groups); gi++ {
 		tc.join(gi)
 		time.Sleep(1 * time.Second)
@@ -275,7 +274,7 @@ func Test4Basic(t *testing.T) {
 		}
 	}
 
-	// are keys still there after leaves?
+	// leave 之后 key 还在吗？
 	for gi := 0; gi < len(tc.groups)-1; gi++ {
 		tc.leave(gi)
 		time.Sleep(1 * time.Second)
@@ -303,23 +302,23 @@ func Test4Move(t *testing.T) {
 
 	ck := tc.clerk()
 
-	// insert one key per shard
+	// 每个 shard 插入一个 key
 	for i := 0; i < shardmaster.NShards; i++ {
 		ck.Put(string('0'+i), string('0'+i))
 	}
 
-	// add group 1.
+	// 添加组 1。
 	tc.join(1)
 	time.Sleep(5 * time.Second)
 
-	// check that keys are still there.
+	// 检查 key 还在。
 	for i := 0; i < shardmaster.NShards; i++ {
 		if ck.Get(string('0'+i)) != string('0'+i) {
 			t.Fatalf("missing key/value")
 		}
 	}
 
-	// remove sockets from group 0.
+	// 从组 0 移除套接字。
 	for _, s := range tc.groups[0].servers {
 		os.Remove(s.port)
 	}
@@ -366,7 +365,7 @@ func Test4Limp(t *testing.T) {
 		t.Fatalf("got wrong value")
 	}
 
-	// kill one server from each replica group.
+	// 从每个复制组 kill 掉一台服务器。
 	for gi := 0; gi < len(tc.groups); gi++ {
 		sa := tc.groups[gi].servers
 		tc.kill1(gi, rand.Int()%len(sa), false)
@@ -380,7 +379,7 @@ func Test4Limp(t *testing.T) {
 		ck.Put(keys[i], vals[i])
 	}
 
-	// are keys still there after joins?
+	// join 之后 key 还在吗？
 	for gi := 1; gi < len(tc.groups); gi++ {
 		tc.join(gi)
 		time.Sleep(1 * time.Second)
@@ -395,7 +394,7 @@ func Test4Limp(t *testing.T) {
 		}
 	}
 
-	// are keys still there after leaves?
+	// leave 之后 key 还在吗？
 	for gi := 0; gi < len(tc.groups)-1; gi++ {
 		tc.leave(gi)
 		time.Sleep(2 * time.Second)
@@ -476,12 +475,12 @@ func Test4ConcurrentUnreliable(t *testing.T) {
 }
 
 //
-// the rest of the tests are lab5-specific.
+// 剩下的测试是 lab5 特有的。
 //
 
 //
-// do the servers write k/v pairs to disk, so that they
-// are still available after kill+restart?
+// 服务器是否把 k/v 对写到了磁盘，使得
+// kill+restart 之后它们仍然可用？
 //
 func Test5BasicPersistence(t *testing.T) {
 	tc := setup(t, "basicpersistence", 1, 3, false)
@@ -499,14 +498,14 @@ func Test5BasicPersistence(t *testing.T) {
 		t.Fatalf("wrong value")
 	}
 
-	// kill all servers in all groups.
+	// kill 掉所有组中的所有服务器。
 	for gi, g := range tc.groups {
 		for si, _ := range g.servers {
 			tc.kill1(gi, si, false)
 		}
 	}
 
-	// check that requests are not executed.
+	// 检查请求没有被执行。
 	ch := make(chan string)
 	go func() {
 		ck1 := tc.clerk()
@@ -518,10 +517,10 @@ func Test5BasicPersistence(t *testing.T) {
 	case <-ch:
 		t.Fatalf("Get should not have succeeded after killing all servers.")
 	case <-time.After(3 * time.Second):
-		// this is what we hope for.
+		// 这正是我们所期望的。
 	}
 
-	// restart all servers, check that they recover the data.
+	// 重启所有服务器，检查它们恢复了数据。
 	for gi, g := range tc.groups {
 		for si, _ := range g.servers {
 			tc.start1(gi, si)
@@ -538,8 +537,8 @@ func Test5BasicPersistence(t *testing.T) {
 }
 
 //
-// if server S1 is dead for a bit, and others accept operations,
-// do they bring S1 up to date correctly after it restarts?
+// 如果服务器 S1 死了一会儿，而其他服务器接受了操作，
+// 它们重启后能否正确地把 S1 同步到最新？
 //
 func Test5OneRestart(t *testing.T) {
 	tc := setup(t, "onerestart", 1, 3, false)
@@ -594,7 +593,7 @@ func Test5OneRestart(t *testing.T) {
 }
 
 //
-// check that the persistent state isn't too big.
+// 检查持久化状态不是太大。
 //
 func Test5DiskUse(t *testing.T) {
 	tc := setup(t, "diskuse", 1, 3, false)
@@ -642,7 +641,7 @@ func Test5DiskUse(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 	ck.Get(k4)
 
-	// let all the replicas tick().
+	// 让所有副本 tick()。
 	time.Sleep(2100 * time.Millisecond)
 
 	max := int64(20 * 1000)
@@ -691,7 +690,7 @@ func Test5DiskUse(t *testing.T) {
 }
 
 //
-// check that the persistent state isn't too big for Appends.
+// 检查对 Appends 来说持久化状态不是太大。
 //
 func Test5AppendUse(t *testing.T) {
 	tc := setup(t, "appenduse", 1, 3, false)
@@ -739,7 +738,7 @@ func Test5AppendUse(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 	ck.Get(k4)
 
-	// let all the replicas tick().
+	// 让所有副本 tick()。
 	time.Sleep(2100 * time.Millisecond)
 
 	max := int64(3*n*1000) + 20000
@@ -790,7 +789,7 @@ func Test5AppendUse(t *testing.T) {
 }
 
 //
-// recovery if a single replica loses disk content.
+// 单个副本丢失磁盘内容后的恢复。
 //
 func Test5OneLostDisk(t *testing.T) {
 	tc := setup(t, "onelostdisk", 1, 3, false)
@@ -869,7 +868,7 @@ func Test5OneLostDisk(t *testing.T) {
 }
 
 //
-// one disk lost while another replica is merely down.
+// 一个磁盘丢失，而另一个副本只是宕机。
 //
 func Test5OneLostOneDown(t *testing.T) {
 	tc := setup(t, "onelostonedown", 1, 5, false)
@@ -960,8 +959,8 @@ func Test5OneLostOneDown(t *testing.T) {
 	fmt.Printf("  ... Passed\n")
 }
 
-// check that all known appends are present in a value,
-// and are in order for each concurrent client.
+// 检查所有已知的 append 都存在于 value 中，
+// 并且对每个并发客户端来说顺序正确。
 func checkAppends(t *testing.T, v string, counts []int) {
 	nclients := len(counts)
 	for i := 0; i < nclients; i++ {
@@ -1081,7 +1080,7 @@ func Test5ConcurrentCrashReliable(t *testing.T) {
 }
 
 //
-// Append() at same time as crash.
+// Append() 与崩溃同时发生。
 //
 func Test5Simultaneous(t *testing.T) {
 	tc := setup(t, "simultaneous", 1, 3, true)
@@ -1133,8 +1132,8 @@ func Test5Simultaneous(t *testing.T) {
 }
 
 //
-// recovery with mixture of lost disks and simple reboot.
-// does a replica that loses its disk wait for majority?
+// 混合了磁盘丢失和简单重启的恢复。
+// 丢失磁盘的副本会不会等待多数派？
 //
 func Test5RejoinMix1(t *testing.T) {
 	tc := setup(t, "rejoinmix1", 1, 5, false)
@@ -1180,7 +1179,7 @@ func Test5RejoinMix1(t *testing.T) {
 	tc.start1(0, 2)
 	time.Sleep(300 * time.Millisecond)
 
-	// check that requests are not executed.
+	// 检查请求没有被执行。
 	ch := make(chan string)
 	go func() {
 		ck1 := tc.clerk()
@@ -1192,7 +1191,7 @@ func Test5RejoinMix1(t *testing.T) {
 	case <-ch:
 		t.Fatalf("Get should not have succeeded.")
 	case <-time.After(3 * time.Second):
-		// this is what we hope for.
+		// 这正是我们所期望的。
 	}
 
 	tc.start1(0, 3)
@@ -1213,8 +1212,8 @@ func Test5RejoinMix1(t *testing.T) {
 }
 
 //
-// does a replica that loses its state avoid
-// changing its mind about Paxos agreements?
+// 丢失了状态的副本会不会避免
+// 改变它对 Paxos 协议的看法？
 //
 func Test5RejoinMix3(t *testing.T) {
 	tc := setup(t, "rejoinmix3", 1, 5, false)
@@ -1237,23 +1236,23 @@ func Test5RejoinMix3(t *testing.T) {
 	time.Sleep(300 * time.Millisecond)
 	ck.Get(k1)
 
-	// kill R1, R2.
+	// kill 掉 R1, R2。
 	tc.kill1(0, 1, false)
 	tc.kill1(0, 2, false)
 
-	// R0, R3, and R4 are up.
+	// R0, R3 和 R4 运行中。
 	for i := 0; i < 100+(rand.Int()%7); i++ {
 		x := randstring(10)
 		ck.Append(k1, x)
 		k1v += x
 	}
 
-	// kill R0, lose disk.
+	// kill R0，丢失磁盘。
 	tc.kill1(0, 0, true)
 
 	time.Sleep(50 * time.Millisecond)
 
-	// restart R1, R2, R0.
+	// 重启 R1, R2, R0。
 	tc.start1(0, 1)
 	tc.start1(0, 2)
 	time.Sleep(1 * time.Millisecond)
@@ -1271,7 +1270,7 @@ func Test5RejoinMix3(t *testing.T) {
 
 	xv := ck.Get(k1)
 	if xv == k1v+x1+x2 || xv == k1v+x2+x1 {
-		// ok
+		// 好
 	} else {
 		t.Fatalf("wrong value")
 	}

@@ -8,7 +8,7 @@ import "fmt"
 
 type Clerk struct {
 	servers []string
-	// You will have to modify this struct.
+	// 你必须修改这个结构体。
 }
 
 func nrand() int64 {
@@ -21,26 +21,26 @@ func nrand() int64 {
 func MakeClerk(servers []string) *Clerk {
 	ck := new(Clerk)
 	ck.servers = servers
-	// You'll have to add code here.
+	// 你必须在这里添加代码。
 	return ck
 }
 
 //
-// call() sends an RPC to the rpcname handler on server srv
-// with arguments args, waits for the reply, and leaves the
-// reply in reply. the reply argument should be a pointer
-// to a reply structure.
+// call() 向服务器 srv 上名为 rpcname 的 handler
+// 发送一个 RPC，参数为 args，等待回复，并把回复
+// 保存在 reply 中。reply 参数应是
+// 一个指向回复结构体的指针。
 //
-// the return value is true if the server responded, and false
-// if call() was not able to contact the server. in particular,
-// the reply's contents are only valid if call() returned true.
+// 返回值：如果服务器有响应返回 true；
+// 如果 call() 无法联系到服务器则返回 false。
+// 特别是，只有当 call() 返回 true 时 reply 的内容才有效。
 //
-// you should assume that call() will return an
-// error after a while if the server is dead.
-// don't provide your own time-out mechanism.
+// 应假定如果服务器已宕机，
+// call() 在等待一段时间后会返回一个错误。
+// 不要自己实现超时机制。
 //
-// please use call() to send all RPCs, in client.go and server.go.
-// please don't change this function.
+// 在 client.go 和 server.go 中，请一律使用 call() 发送所有 RPC。
+// 请不要修改这个函数。
 //
 func call(srv string, rpcname string,
 	args interface{}, reply interface{}) bool {
@@ -60,20 +60,20 @@ func call(srv string, rpcname string,
 }
 
 //
-// fetch the current value for a key.
-// returns "" if the key does not exist.
-// keeps trying forever in the face of all other errors.
+// 获取某个 key 的当前值。
+// 如果 key 不存在，返回 ""。
+// 面对其他一切错误，都一直重试下去。
 //
 func (ck *Clerk) Get(key string) string {
-	// You will have to modify this function.
+	// 你必须修改这个函数。
 	return ""
 }
 
 //
-// shared by Put and Append.
+// 供 Put 和 Append 共用。
 //
 func (ck *Clerk) PutAppend(key string, value string, op string) {
-	// You will have to modify this function.
+	// 你必须修改这个函数。
 }
 
 func (ck *Clerk) Put(key string, value string) {

@@ -8,31 +8,31 @@ import (
 	"log"
 )
 
-// doReduce does the job of a reduce worker: it reads the intermediate
-// key/value pairs (produced by the map phase) for this task, sorts the
-// intermediate key/value pairs by key, calls the user-defined reduce function
-// (reduceF) for each key, and writes the output to disk.
+// doReduce完成一个reduce worker的工作:它读取该任务的中间
+// 键/值对(由map阶段产生),按key对中间键/值对排序,
+// 对每个key调用用户定义的reduce函数(reduceF),
+// 并把输出写到磁盘上。
 func doReduce(
-	jobName string, // the name of the whole MapReduce job
-	reduceTaskNumber int, // which reduce task this is
-	nMap int, // the number of map tasks that were run ("M" in the paper)
+	jobName string, // 整个MapReduce作业的名字
+	reduceTaskNumber int, // 这是第几个reduce任务
+	nMap int, // 已经运行的map任务的数量(论文中的"M")
 	reduceF func(key string, values []string) string,
 ) {
 	// TODO:
-	// You will need to write this function.
-	// You can find the intermediate file for this reduce task from map task number
-	// m using reduceName(jobName, m, reduceTaskNumber).
-	// Remember that you've encoded the values in the intermediate files, so you
-	// will need to decode them. If you chose to use JSON, you can read out
-	// multiple decoded values by creating a decoder, and then repeatedly calling
-	// .Decode() on it until Decode() returns an error.
+	// 你需要编写这个函数。
+	// 你可以使用reduceName(jobName, m, reduceTaskNumber)找到来自编号为m的
+	// map任务的、属于这个reduce任务的中间文件。
+	// 记住你已经把值编码进了中间文件,所以你需要
+	// 解码它们。如果你选择使用JSON,你可以通过创建一个decoder,
+	// 然后反复对它调用.Decode(),直到Decode()返回一个错误,
+	// 从而读出多个解码后的值。
 	//
-	// You should write the reduced output in as JSON encoded KeyValue
-	// objects to a file named mergeName(jobName, reduceTaskNumber). We require
-	// you to use JSON here because that is what the merger than combines the
-	// output from all the reduce tasks expects. There is nothing "special" about
-	// JSON -- it is just the marshalling format we chose to use. It will look
-	// something like this:
+	// 你应该把reduce后的输出作为JSON编码的KeyValue
+	// 对象写到一个名为mergeName(jobName, reduceTaskNumber)的文件中。我们要求
+	// 你在这里使用JSON,因为那是合并所有reduce任务
+	// 输出的合并器所期望的。JSON没有什么"特别"之处
+	// -- 它只是我们选择使用的序列化格式。它将
+	// 大致像这样:
 	//
 	// enc := json.NewEncoder(mergeFile)
 	// for key in ... {

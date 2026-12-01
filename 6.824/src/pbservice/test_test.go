@@ -71,7 +71,7 @@ func TestBasicFail(t *testing.T) {
 
 	fmt.Printf("  ... Passed\n")
 
-	// add a backup
+	// 添加一个 backup
 
 	fmt.Printf("Test: Add a backup ...\n")
 
@@ -91,7 +91,7 @@ func TestBasicFail(t *testing.T) {
 	ck.Put("3", "33")
 	check(ck, "3", "33")
 
-	// give the backup time to initialize
+	// 给 backup 一点时间来初始化
 	time.Sleep(3 * viewservice.PingInterval)
 
 	ck.Put("4", "44")
@@ -101,11 +101,11 @@ func TestBasicFail(t *testing.T) {
 
 	fmt.Printf("Test: Count RPCs to viewserver ...\n")
 
-	// verify that the client or server doesn't contact the
-	// viewserver for every request -- i.e. that both client
-	// and servers cache the current view and only refresh
-	// it when something seems to be wrong. this test allows
-	// each server to Ping() the viewserver 10 times / second.
+	// 验证客户端或服务器不会为每个请求都去联系
+	// viewserver -- 也就是说，客户端和服务器
+	// 都会缓存当前视图，只似乎在出问题时才
+	// 刷新视图。这个测试允许每个服务器
+	// 每秒 Ping() viewserver 10 次。
 
 	count1 := int(vs.GetRPCCount())
 	t1 := time.Now()
@@ -115,14 +115,14 @@ func TestBasicFail(t *testing.T) {
 	count2 := int(vs.GetRPCCount())
 	t2 := time.Now()
 	dt := t2.Sub(t1)
-	allowed := 2 * (dt / (100 * time.Millisecond)) // two servers tick()ing 10/second
+	allowed := 2 * (dt / (100 * time.Millisecond)) // 两台服务器每秒 tick() 10 次
 	if (count2 - count1) > int(allowed)+20 {
 		t.Fatal("too many viewserver RPCs")
 	}
 
 	fmt.Printf("  ... Passed\n")
 
-	// kill the primary
+	// kill 掉 primary
 
 	fmt.Printf("Test: Primary failure ...\n")
 
@@ -145,8 +145,8 @@ func TestBasicFail(t *testing.T) {
 
 	fmt.Printf("  ... Passed\n")
 
-	// kill solo server, start new server, check that
-	// it does not start serving as primary
+	// kill 掉唯一的服务器，启动新服务器，检查
+	// 它不会开始作为 primary 提供服务
 
 	fmt.Printf("Test: Kill last server, new one should not be active ...\n")
 
@@ -201,7 +201,7 @@ func TestAtMostOnce(t *testing.T) {
 		time.Sleep(viewservice.PingInterval)
 	}
 
-	// give p+b time to ack, initialize
+	// 给 p+b 一点时间来 ack 和初始化
 	time.Sleep(viewservice.PingInterval * viewservice.DeadPings)
 
 	ck := MakeClerk(vshost, "")
@@ -228,7 +228,7 @@ func TestAtMostOnce(t *testing.T) {
 	time.Sleep(time.Second)
 }
 
-// Put right after a backup dies.
+// 在 backup 死掉之后立即 Put。
 func TestFailPut(t *testing.T) {
 	runtime.GOMAXPROCS(4)
 
@@ -251,7 +251,7 @@ func TestFailPut(t *testing.T) {
 		}
 		time.Sleep(viewservice.PingInterval)
 	}
-	time.Sleep(time.Second) // wait for backup initializion
+	time.Sleep(time.Second) // 等待 backup 初始化
 	v1, _ := vck.Get()
 	if v1.Primary != s1.me || v1.Backup != s2.me {
 		t.Fatalf("wrong primary or backup")
@@ -266,7 +266,7 @@ func TestFailPut(t *testing.T) {
 	check(ck, "b", "bb")
 	check(ck, "c", "cc")
 
-	// kill backup, then immediate Put
+	// kill 掉 backup，然后立即 Put
 	fmt.Printf("Test: Put() immediately after backup failure ...\n")
 	s2.kill()
 	ck.Put("a", "aaa")
@@ -279,7 +279,7 @@ func TestFailPut(t *testing.T) {
 		}
 		time.Sleep(viewservice.PingInterval)
 	}
-	time.Sleep(time.Second) // wait for backup initialization
+	time.Sleep(time.Second) // 等待 backup 初始化
 	v2, _ := vck.Get()
 	if v2.Primary != s1.me || v2.Backup != s3.me {
 		t.Fatal("wrong primary or backup")
@@ -288,7 +288,7 @@ func TestFailPut(t *testing.T) {
 	check(ck, "a", "aaa")
 	fmt.Printf("  ... Passed\n")
 
-	// kill primary, then immediate Put
+	// kill 掉 primary，然后立即 Put
 	fmt.Printf("Test: Put() immediately after primary failure ...\n")
 	s1.kill()
 	ck.Put("b", "bbb")
@@ -315,9 +315,9 @@ func TestFailPut(t *testing.T) {
 	vs.Kill()
 }
 
-// do a bunch of concurrent Put()s on the same key,
-// then check that primary and backup have identical values.
-// i.e. that they processed the Put()s in the same order.
+// 对同一个 key 做一批并发 Put()，
+// 然后检查 primary 和 backup 的值完全相同。
+// 也就是说，它们以相同的顺序处理了这些 Put()。
 func TestConcurrentSame(t *testing.T) {
 	runtime.GOMAXPROCS(4)
 
@@ -343,7 +343,7 @@ func TestConcurrentSame(t *testing.T) {
 		time.Sleep(viewservice.PingInterval)
 	}
 
-	// give p+b time to ack, initialize
+	// 给 p+b 一点时间来 ack 和初始化
 	time.Sleep(viewservice.PingInterval * viewservice.DeadPings)
 
 	done := int32(0)
@@ -367,7 +367,7 @@ func TestConcurrentSame(t *testing.T) {
 	atomic.StoreInt32(&done, 1)
 	time.Sleep(time.Second)
 
-	// read from primary
+	// 从 primary 读取
 	ck := MakeClerk(vshost, "")
 	var vals [nkeys]string
 	for i := 0; i < nkeys; i++ {
@@ -377,7 +377,7 @@ func TestConcurrentSame(t *testing.T) {
 		}
 	}
 
-	// kill the primary
+	// kill 掉 primary
 	for i := 0; i < nservers; i++ {
 		if view1.Primary == sa[i].me {
 			sa[i].kill()
@@ -396,7 +396,7 @@ func TestConcurrentSame(t *testing.T) {
 		t.Fatal("wrong Primary")
 	}
 
-	// read from old backup
+	// 从旧的 backup 读取
 	for i := 0; i < nkeys; i++ {
 		z := ck.Get(strconv.Itoa(i))
 		if z != vals[i] {
@@ -414,8 +414,8 @@ func TestConcurrentSame(t *testing.T) {
 	time.Sleep(time.Second)
 }
 
-// check that all known appends are present in a value,
-// and are in order for each concurrent client.
+// 检查所有已知的 append 都存在于 value 中，
+// 并且对每个并发客户端来说顺序正确。
 func checkAppends(t *testing.T, v string, counts []int) {
 	nclients := len(counts)
 	for i := 0; i < nclients; i++ {
@@ -438,9 +438,9 @@ func checkAppends(t *testing.T, v string, counts []int) {
 	}
 }
 
-// do a bunch of concurrent Append()s on the same key,
-// then check that primary and backup have identical values.
-// i.e. that they processed the Append()s in the same order.
+// 对同一个 key 做一批并发 Append()，
+// 然后检查 primary 和 backup 的值完全相同。
+// 也就是说，它们以相同的顺序处理了这些 Append()。
 func TestConcurrentSameAppend(t *testing.T) {
 	runtime.GOMAXPROCS(4)
 
@@ -466,12 +466,12 @@ func TestConcurrentSameAppend(t *testing.T) {
 		time.Sleep(viewservice.PingInterval)
 	}
 
-	// give p+b time to ack, initialize
+	// 给 p+b 一点时间来 ack 和初始化
 	time.Sleep(viewservice.PingInterval * viewservice.DeadPings)
 
 	view1, _ := vck.Get()
 
-	// code for i'th concurrent client thread.
+	// 第 i 个并发客户端线程的代码。
 	ff := func(i int, ch chan int) {
 		ret := -1
 		defer func() { ch <- ret }()
@@ -485,7 +485,7 @@ func TestConcurrentSameAppend(t *testing.T) {
 		ret = n
 	}
 
-	// start the concurrent clients
+	// 启动并发的客户端
 	const nclients = 3
 	chans := []chan int{}
 	for i := 0; i < nclients; i++ {
@@ -493,7 +493,7 @@ func TestConcurrentSameAppend(t *testing.T) {
 		go ff(i, chans[i])
 	}
 
-	// wait for the clients, accumulate Append counts.
+	// 等待客户端结束，累计 Append 的次数。
 	counts := []int{}
 	for i := 0; i < nclients; i++ {
 		n := <-chans[i]
@@ -505,12 +505,12 @@ func TestConcurrentSameAppend(t *testing.T) {
 
 	ck := MakeClerk(vshost, "")
 
-	// check that primary's copy of the value has all
-	// the Append()s.
+	// 检查 primary 上的值副本包含了
+	// 所有的 Append()。
 	primaryv := ck.Get("k")
 	checkAppends(t, primaryv, counts)
 
-	// kill the primary so we can check the backup
+	// kill 掉 primary，这样我们就能检查 backup
 	for i := 0; i < nservers; i++ {
 		if view1.Primary == sa[i].me {
 			sa[i].kill()
@@ -529,8 +529,8 @@ func TestConcurrentSameAppend(t *testing.T) {
 		t.Fatal("wrong Primary")
 	}
 
-	// check that backup's copy of the value has all
-	// the Append()s.
+	// 检查 backup 上的值副本包含了
+	// 所有的 Append()。
 	backupv := ck.Get("k")
 	checkAppends(t, backupv, counts)
 
@@ -574,7 +574,7 @@ func TestConcurrentSameUnreliable(t *testing.T) {
 		time.Sleep(viewservice.PingInterval)
 	}
 
-	// give p+b time to ack, initialize
+	// 给 p+b 一点时间来 ack 和初始化
 	time.Sleep(viewservice.PingInterval * viewservice.DeadPings)
 
 	{
@@ -615,7 +615,7 @@ func TestConcurrentSameUnreliable(t *testing.T) {
 		}
 	}
 
-	// read from primary
+	// 从 primary 读取
 	ck := MakeClerk(vshost, "")
 	var vals [nkeys]string
 	for i := 0; i < nkeys; i++ {
@@ -625,7 +625,7 @@ func TestConcurrentSameUnreliable(t *testing.T) {
 		}
 	}
 
-	// kill the primary
+	// kill 掉 primary
 	for i := 0; i < nservers; i++ {
 		if view1.Primary == sa[i].me {
 			sa[i].kill()
@@ -644,7 +644,7 @@ func TestConcurrentSameUnreliable(t *testing.T) {
 		t.Fatal("wrong Primary")
 	}
 
-	// read from old backup
+	// 从旧的 backup 读取
 	for i := 0; i < nkeys; i++ {
 		z := ck.Get(strconv.Itoa(i))
 		if z != vals[i] {
@@ -662,7 +662,7 @@ func TestConcurrentSameUnreliable(t *testing.T) {
 	time.Sleep(time.Second)
 }
 
-// constant put/get while crashing and restarting servers
+// 在不断地崩溃并重启服务器的同时持续 put/get
 func TestRepeatedCrash(t *testing.T) {
 	runtime.GOMAXPROCS(4)
 
@@ -689,20 +689,20 @@ func TestRepeatedCrash(t *testing.T) {
 		time.Sleep(viewservice.PingInterval)
 	}
 
-	// wait a bit for primary to initialize backup
+	// 等一会儿，让 primary 把 backup 初始化好
 	time.Sleep(viewservice.DeadPings * viewservice.PingInterval)
 
 	done := int32(0)
 
 	go func() {
-		// kill and restart servers
+		// kill 掉并重启服务器
 		rr := rand.New(rand.NewSource(int64(os.Getpid())))
 		for atomic.LoadInt32(&done) == 0 {
 			i := rr.Int() % nservers
 			// fmt.Printf("%v killing %v\n", ts(), 5001+i)
 			sa[i].kill()
 
-			// wait long enough for new view to form, backup to be initialized
+			// 等待足够长的时间，让新视图形成、backup 完成初始化
 			time.Sleep(2 * viewservice.PingInterval * viewservice.DeadPings)
 
 			sss := StartServer(vshost, port(tag, i+1))
@@ -710,7 +710,7 @@ func TestRepeatedCrash(t *testing.T) {
 			sa[i] = sss
 			samu.Unlock()
 
-			// wait long enough for new view to form, backup to be initialized
+			// 等待足够长的时间，让新视图形成、backup 完成初始化
 			time.Sleep(2 * viewservice.PingInterval * viewservice.DeadPings)
 		}
 	}()
@@ -737,8 +737,8 @@ func TestRepeatedCrash(t *testing.T) {
 				nv := strconv.Itoa(rr.Int())
 				ck.Put(k, nv)
 				data[k] = nv
-				// if no sleep here, then server tick() threads do not get
-				// enough time to Ping the viewserver.
+				// 如果这里不 sleep，那么服务器的 tick() 线程
+				// 就没有足够的时间去 Ping viewserver。
 				time.Sleep(10 * time.Millisecond)
 			}
 			ok = true
@@ -802,20 +802,20 @@ func TestRepeatedCrashUnreliable(t *testing.T) {
 		time.Sleep(viewservice.PingInterval)
 	}
 
-	// wait a bit for primary to initialize backup
+	// 等一会儿，让 primary 把 backup 初始化好
 	time.Sleep(viewservice.DeadPings * viewservice.PingInterval)
 
 	done := int32(0)
 
 	go func() {
-		// kill and restart servers
+		// kill 掉并重启服务器
 		rr := rand.New(rand.NewSource(int64(os.Getpid())))
 		for atomic.LoadInt32(&done) == 0 {
 			i := rr.Int() % nservers
 			// fmt.Printf("%v killing %v\n", ts(), 5001+i)
 			sa[i].kill()
 
-			// wait long enough for new view to form, backup to be initialized
+			// 等待足够长的时间，让新视图形成、backup 完成初始化
 			time.Sleep(2 * viewservice.PingInterval * viewservice.DeadPings)
 
 			sss := StartServer(vshost, port(tag, i+1))
@@ -823,12 +823,12 @@ func TestRepeatedCrashUnreliable(t *testing.T) {
 			sa[i] = sss
 			samu.Unlock()
 
-			// wait long enough for new view to form, backup to be initialized
+			// 等待足够长的时间，让新视图形成、backup 完成初始化
 			time.Sleep(2 * viewservice.PingInterval * viewservice.DeadPings)
 		}
 	}()
 
-	// concurrent client thread.
+	// 并发客户端线程。
 	ff := func(i int, ch chan int) {
 		ret := -1
 		defer func() { ch <- ret }()
@@ -837,8 +837,8 @@ func TestRepeatedCrashUnreliable(t *testing.T) {
 		for atomic.LoadInt32(&done) == 0 {
 			v := "x " + strconv.Itoa(i) + " " + strconv.Itoa(n) + " y"
 			ck.Append("0", v)
-			// if no sleep here, then server tick() threads do not get
-			// enough time to Ping the viewserver.
+			// 如果这里不 sleep，那么服务器的 tick() 线程
+			// 就没有足够的时间去 Ping viewserver。
 			time.Sleep(10 * time.Millisecond)
 			n++
 		}
@@ -984,9 +984,9 @@ func TestPartition1(t *testing.T) {
 
 	os.Remove(vshosta)
 
-	// start a client Get(), but use proxy to delay it long
-	// enough that it won't reach s1 until after s1 is no
-	// longer the primary.
+	// 启动一个客户端 Get()，但用 proxy 把它延迟足够久，
+	// 使得在 s1 不再是 primary 之后
+	// 它才到达 s1。
 	atomic.StoreInt32(&delay, 4)
 	stale_get := make(chan bool)
 	go func() {
@@ -998,8 +998,8 @@ func TestPartition1(t *testing.T) {
 		}
 	}()
 
-	// now s1 cannot talk to viewserver, so view will change,
-	// and s1 won't immediately realize.
+	// 现在 s1 无法联系 viewserver，所以视图会变化，
+	// 而 s1 不会立刻意识到。
 
 	for iter := 0; iter < viewservice.DeadPings*3; iter++ {
 		if vck.Primary() == s2.me {
@@ -1011,17 +1011,17 @@ func TestPartition1(t *testing.T) {
 		t.Fatalf("primary never changed")
 	}
 
-	// wait long enough that s2 is guaranteed to have Pinged
-	// the viewservice, and thus that s2 must know about
-	// the new view.
+	// 等待足够长的时间，使得 s2 一定已经 Ping 过
+	// viewservice，从而 s2 一定已经知道了
+	// 新视图。
 	time.Sleep(2 * viewservice.PingInterval)
 
-	// change the value (on s2) so it's no longer "1".
+	// 改变该值（在 s2 上），使它不再是 "1"。
 	ck2 := MakeClerk(vshost, "")
 	ck2.Put("a", "111")
 	check(ck2, "a", "111")
 
-	// wait for the background Get to s1 to be delivered.
+	// 等待发往 s1 的后台 Get 被投递。
 	select {
 	case x := <-stale_get:
 		if x {
@@ -1077,9 +1077,9 @@ func TestPartition2(t *testing.T) {
 
 	os.Remove(vshosta)
 
-	// start a client Get(), but use proxy to delay it long
-	// enough that it won't reach s1 until after s1 is no
-	// longer the primary.
+	// 启动一个客户端 Get()，但用 proxy 把它延迟足够久，
+	// 使得在 s1 不再是 primary 之后
+	// 它才到达 s1。
 	atomic.StoreInt32(&delay, 5)
 	stale_get := make(chan bool)
 	go func() {
@@ -1091,7 +1091,7 @@ func TestPartition2(t *testing.T) {
 		}
 	}()
 
-	// now s1 cannot talk to viewserver, so view will change.
+	// 现在 s1 无法联系 viewserver，所以视图会变化。
 
 	for iter := 0; iter < viewservice.DeadPings*3; iter++ {
 		if vck.Primary() == s2.me {
@@ -1123,7 +1123,7 @@ func TestPartition2(t *testing.T) {
 
 	s2.kill()
 
-	// wait for delayed get to s1 to complete.
+	// 等待发往 s1 的延迟 Get 完成。
 	select {
 	case x := <-stale_get:
 		if x {

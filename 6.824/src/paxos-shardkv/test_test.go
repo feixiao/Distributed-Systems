@@ -11,14 +11,14 @@ import "sync"
 import "sync/atomic"
 import "math/rand"
 
-// information about the servers of one replica group.
+// 一个复制组中各服务器的信息。
 type tGroup struct {
 	gid     int64
 	servers []*ShardKV
 	ports   []string
 }
 
-// information about all the servers of a k/v cluster.
+// 一个 k/v 集群中所有服务器的信息。
 type tCluster struct {
 	t           *testing.T
 	masters     []*shardmaster.ShardMaster
@@ -39,7 +39,7 @@ func port(tag string, host int) string {
 }
 
 //
-// start a k/v replica server thread.
+// 启动一个 k/v 副本服务器线程。
 //
 func (tc *tCluster) start1(gi int, si int, unreliable bool) {
 	s := StartServer(tc.groups[gi].gid, tc.masterports, tc.groups[gi].ports, si)
@@ -84,8 +84,8 @@ func setup(t *testing.T, tag string, unreliable bool) *tCluster {
 	runtime.GOMAXPROCS(4)
 
 	const nmasters = 3
-	const ngroups = 3   // replica groups
-	const nreplicas = 3 // servers per group
+	const ngroups = 3   // 复制组
+	const nreplicas = 3 // 每组服务器数
 
 	tc := &tCluster{}
 	tc.t = t
@@ -115,7 +115,7 @@ func setup(t *testing.T, tag string, unreliable bool) *tCluster {
 		}
 	}
 
-	// return smh, gids, ha, sa, clean
+	// 返回 smh、gids、ha、sa、clean
 	return tc
 }
 
@@ -143,7 +143,7 @@ func TestBasic(t *testing.T) {
 		ck.Put(keys[i], vals[i])
 	}
 
-	// are keys still there after joins?
+	// 加入（join）之后，key 还在吗？
 	for g := 1; g < len(tc.groups); g++ {
 		tc.join(g)
 		time.Sleep(1 * time.Second)
@@ -158,7 +158,7 @@ func TestBasic(t *testing.T) {
 		}
 	}
 
-	// are keys still there after leaves?
+	// 离开（leave）之后，key 还在吗？
 	for g := 0; g < len(tc.groups)-1; g++ {
 		tc.leave(g)
 		time.Sleep(1 * time.Second)
@@ -186,23 +186,23 @@ func TestMove(t *testing.T) {
 
 	ck := tc.clerk()
 
-	// insert one key per shard
+	// 每个 shard 插入一个 key
 	for i := 0; i < shardmaster.NShards; i++ {
 		ck.Put(string('0'+i), string('0'+i))
 	}
 
-	// add group 1.
+	// 加入组 1。
 	tc.join(1)
 	time.Sleep(5 * time.Second)
 
-	// check that keys are still there.
+	// 检查这些 key 是否还在。
 	for i := 0; i < shardmaster.NShards; i++ {
 		if ck.Get(string('0'+i)) != string('0'+i) {
 			t.Fatalf("missing key/value")
 		}
 	}
 
-	// remove sockets from group 0.
+	// 删除组 0 的套接字文件。
 	for _, port := range tc.groups[0].ports {
 		os.Remove(port)
 	}
@@ -249,7 +249,7 @@ func TestLimp(t *testing.T) {
 		t.Fatalf("got wrong value")
 	}
 
-	// kill one server from each replica group.
+	// 从每个复制组中杀掉一个服务器。
 	for gi := 0; gi < len(tc.groups); gi++ {
 		sa := tc.groups[gi].servers
 		ns := len(sa)
@@ -264,7 +264,7 @@ func TestLimp(t *testing.T) {
 		ck.Put(keys[i], vals[i])
 	}
 
-	// are keys still there after joins?
+	// 加入（join）之后，key 还在吗？
 	for g := 1; g < len(tc.groups); g++ {
 		tc.join(g)
 		time.Sleep(1 * time.Second)
@@ -279,7 +279,7 @@ func TestLimp(t *testing.T) {
 		}
 	}
 
-	// are keys still there after leaves?
+	// 离开（leave）之后，key 还在吗？
 	for gi := 0; gi < len(tc.groups)-1; gi++ {
 		tc.leave(gi)
 		time.Sleep(2 * time.Second)

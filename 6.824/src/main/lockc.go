@@ -1,7 +1,7 @@
 package main
 
 //
-// see comments in lockd.go
+// 见 lockd.go 中的注释
 //
 
 import "lockservice"

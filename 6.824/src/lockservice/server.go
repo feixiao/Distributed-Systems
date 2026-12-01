@@ -12,21 +12,21 @@ import "time"
 type LockServer struct {
 	mu    sync.Mutex
 	l     net.Listener
-	dead  bool // for test_test.go
-	dying bool // for test_test.go
+	dead  bool // 供 test_test.go 使用
+	dying bool // 供 test_test.go 使用
 
-	am_primary bool   // am I the primary?
-	backup     string // backup's port
+	am_primary bool   // 我是不是主服务器？
+	backup     string // 备份服务器的端口
 
-	// for each lock name, is it locked?
+	// 对每个锁名，它是否已被锁定？
 	locks map[string]bool
 }
 
 
 //
-// server Lock RPC handler.
+// 服务器端 Lock RPC 的 handler。
 //
-// you will have to modify this function
+// 你将不得不修改这个函数
 //
 func (ls *LockServer) Lock(args *LockArgs, reply *LockReply) error {
 	ls.mu.Lock()
@@ -46,19 +46,19 @@ func (ls *LockServer) Lock(args *LockArgs, reply *LockReply) error {
 }
 
 //
-// server Unlock RPC handler.
+// 服务器端 Unlock RPC 的 handler。
 //
 func (ls *LockServer) Unlock(args *UnlockArgs, reply *UnlockReply) error {
 
-	// Your code here.
+	// 你的代码放在这里。
 
 	return nil
 }
 
 //
-// tell the server to shut itself down.
-// for testing.
-// please don't change this.
+// 通知服务器自行关闭。
+// 供测试使用。
+// 请不要修改这个。
 //
 func (ls *LockServer) kill() {
 	ls.dead = true
@@ -66,11 +66,11 @@ func (ls *LockServer) kill() {
 }
 
 //
-// hack to allow test_test.go to have primary process
-// an RPC but not send a reply. can't use the shutdown()
-// trick b/c that causes client to immediately get an
-// error and send to backup before primary does.
-// please don't change anything to do with DeafConn.
+// 一个 hack，让 test_test.go 能够使得主服务器
+// 处理一个 RPC 却不发送回复。不能用 shutdown()
+// 这个技巧，因为那会让客户端立即收到错误，
+// 在 primary 发送回复之前就转而去联系 backup。
+// 请不要修改任何与 DeafConn 相关的代码。
 //
 type DeafConn struct {
 	c io.ReadWriteCloser
@@ -92,7 +92,7 @@ func StartServer(primary string, backup string, am_primary bool) *LockServer {
 	ls.am_primary = am_primary
 	ls.locks = map[string]bool{}
 
-	// Your initialization code here.
+	// 你的初始化代码放在这里。
 
 
 	me := ""
@@ -102,41 +102,41 @@ func StartServer(primary string, backup string, am_primary bool) *LockServer {
 		me = backup
 	}
 
-	// tell net/rpc about our RPC server and handlers.
+	// 让 net/rpc 了解我们的 RPC 服务器和各 handler。
 	rpcs := rpc.NewServer()
 	rpcs.Register(ls)
 
-	// prepare to receive connections from clients.
-	// change "unix" to "tcp" to use over a network.
-	os.Remove(me) // only needed for "unix"
+	// 准备接收客户端的连接。
+	// 要跨网络使用时，把 "unix" 改成 "tcp"。
+	os.Remove(me) // 仅在 "unix" 时需要
 	l, e := net.Listen("unix", me)
 	if e != nil {
 		log.Fatal("listen error: ", e)
 	}
 	ls.l = l
 
-	// please don't change any of the following code,
-	// or do anything to subvert it.
+	// 以下代码请不要修改，
+	// 也不要做任何破坏它的操作。
 
-	// create a thread to accept RPC connections from clients.
+	// 创建一个线程来接受客户端的 RPC 连接。
 	go func() {
 		for ls.dead == false {
 			conn, err := ls.l.Accept()
 			if err == nil && ls.dead == false {
 				if ls.dying {
-					// process the request but force discard of reply.
+					// 处理该请求，但强制丢弃回复。
 
-					// without this the connection is never closed,
-					// b/c ServeConn() is waiting for more requests.
-					// test_test.go depends on this two seconds.
+					// 没有这一步的话连接永远不会被关闭，
+					// 因为 ServeConn() 还在等待更多请求。
+					// test_test.go 依赖这个两秒的延迟。
 					go func() {
 						time.Sleep(2 * time.Second)
 						conn.Close()
 					}()
 					ls.l.Close()
 
-					// this object has the type ServeConn expects,
-					// but discards writes (i.e. discards the RPC reply).
+					// 这个对象的类型正是 ServeConn 所期望的，
+					// 但它会丢弃写入（即丢弃 RPC 的回复）。
 					deaf_conn := DeafConn{c: conn}
 
 					rpcs.ServeConn(deaf_conn)

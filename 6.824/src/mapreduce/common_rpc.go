@@ -5,10 +5,10 @@ import (
 	"net/rpc"
 )
 
-// What follows are RPC types and methods.
-// Field names must start with capital letters, otherwise RPC will break.
+// 以下是RPC类型和方法。
+// 字段名必须以大写字母开头,否则RPC会失效。
 
-// DoTaskArgs holds the arguments that are passed to a worker when a job is scheduled on it.
+// DoTaskArgs保存了作业被调度到某个worker上时,传给它的参数。
 // DoTaskArgs保存保护参数，用于为worker分配工作。
 type DoTaskArgs struct {
 	JobName    string   // 工作的名字
@@ -16,40 +16,40 @@ type DoTaskArgs struct {
 	Phase      jobPhase // 工作类型是map还是reduce
 	TaskNumber int      // 任务的索引？
 
-	// NumOtherPhase is the total number of tasks in other phase; mappers
-	// need this to compute the number of output bins, and reducers needs
-	// this to know how many input files to collect.
+	// NumOtherPhase是另一个阶段的总任务数; mapper需要这个数字
+	// 来计算输出桶(中间文件)的数量, reducer需要它来知道要收集
+	// 多少个输入文件。
 	// 全部任务数量，mapper需要这个数字去计算输出的数量, 同时reducer需要知道有多少输入文件需要收集。
 	NumOtherPhase int
 }
 
-// ShutdownReply is the response to a WorkerShutdown.
-// It holds the number of tasks this worker has processed since it was started.
+// ShutdownReply是WorkerShutdown的回复。
+// 它包含该worker从启动以来已经处理的任务数量。
 // ShutdownReply是WorkerShutdown的回应,Ntasks表示worker从启动开始已经处理的任务。
 type ShutdownReply struct {
 	Ntasks int
 }
 
-// RegisterArgs is the argument passed when a worker registers with the master.
+// RegisterArgs是worker向master注册时传递的参数。
 // worker注册到master的时候，传递的参数。
 type RegisterArgs struct {
 	Worker string
 }
 
-// call() sends an RPC to the rpcname handler on server srv
-// with arguments args, waits for the reply, and leaves the
-// reply in reply. the reply argument should be the address
-// of a reply structure.
+// call()向服务器srv上的rpcname处理函数发送一个RPC,
+// 参数为args,等待回复,并把
+// 回复留在reply中。reply参数应该是
+// 一个回复结构的地址。
 //
-// call() returns true if the server responded, and false
-// if call() was not able to contact the server. in particular,
-// reply's contents are valid if and only if call() returned true.
+// 如果服务器作出了响应,call()返回true;如果
+// call()无法联系到服务器,则返回false。特别地,
+// reply的内容有且仅在call()返回true时才是有效的。
 //
-// you should assume that call() will time out and return an
-// error after a while if it doesn't get a reply from the server.
+// 你应该假设call()在收不到服务器回复时
+// 过一会儿就会超时并返回一个错误。
 //
-// please use call() to send all RPCs, in master.go, mapreduce.go,
-// and worker.go.  please don't change this function.
+// 在master.go、mapreduce.go、
+// 和worker.go中,请使用call()发送所有RPC。请不要修改这个函数。
 //
 
 // 本地的rpc调用，使用是unix套接字

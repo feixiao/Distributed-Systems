@@ -6,29 +6,29 @@ import (
 	"sync"
 )
 
-// Master holds all the state that the master needs to keep track of. Of
-// particular importance is registerChannel, the channel that notifies the
-// master of workers that have gone idle and are in need of new work.
+// Master保存master需要跟踪的全部状态。其中
+// 特别重要的是registerChannel,它是通知
+// master有worker已空闲、需要新工作的channel。
 type Master struct {
 	sync.Mutex
 
 	address         string
 	registerChannel chan string	// 通知master那些worker处于空闲状态。
 	doneChannel     chan bool
-	workers         []string        // protected by the mutex, master下面含有的worker的名字
+	workers         []string        // 由互斥锁保护,master下面含有的worker的名字
 
-	// Per-task information
-	jobName string   // Name of currently executing job
-	files   []string // Input files
-	nReduce int      // Number of reduce partitions
+	// 每个任务的信息
+	jobName string   // 当前正在执行的作业的名字
+	files   []string // 输入文件
+	nReduce int      // reduce分区(任务)的数量
 
 	shutdown chan struct{}
 	l        net.Listener
 	stats    []int
 }
 
-// Register is an RPC method that is called by workers after they have started
-// up to report that they are ready to receive tasks.
+// Register是一个在worker启动之后由它们调用的RPC方法,
+// 用来报告它们已经准备好接收任务。
 // 一个供worker调用的rpc方法, 告诉master它们已经准备好接受任务。
 func (mr *Master) Register(args *RegisterArgs, _ *struct{}) error {
 	mr.Lock()
@@ -41,7 +41,7 @@ func (mr *Master) Register(args *RegisterArgs, _ *struct{}) error {
 	return nil
 }
 
-// newMaster initializes a new Map/Reduce Master
+// newMaster初始化一个新的Map/Reduce Master
 // 创建初始化master
 func newMaster(master string) (mr *Master) {
 	mr = new(Master)
@@ -52,8 +52,8 @@ func newMaster(master string) (mr *Master) {
 	return
 }
 
-// Sequential runs map and reduce tasks sequentially, waiting for each task to
-// complete before scheduling the next.
+// Sequential顺序地执行map和reduce任务,在安排下一个任务之前
+// 等待每个任务完成。
 // Sequential方法顺序的执行map和reduce任务,在分配下一个任务前需要前面的任务完成。
 func Sequential(jobName string, files []string, nreduce int,
 	mapF func(string, string) []KeyValue,
@@ -78,7 +78,7 @@ func Sequential(jobName string, files []string, nreduce int,
 	return
 }
 
-// Distributed schedules map and reduce tasks on workers that register with the master over RPC.
+// Distributed把map和reduce任务安排到通过RPC注册到master的worker上。
 // 将map和reduc任务分布到通过rpc注册到master的worker。
 func Distributed(jobName string, files []string, nreduce int, master string) (mr *Master) {
 	mr = newMaster(master)
@@ -90,17 +90,17 @@ func Distributed(jobName string, files []string, nreduce int, master string) (mr
 	return
 }
 
-// run executes a mapreduce job on the given number of mappers and reducers.
+// run在给定数量的mapper和reducer上执行一个mapreduce作业。
 //
-// First, it divides up the input file among the given number of mappers, and
-// schedules each task on workers as they become available. Each map task bins
-// its output in a number of bins equal to the given number of reduce tasks.
-// Once all the mappers have finished, workers are assigned reduce tasks.
+// 首先,它把输入文件分配给给定数量的mapper,然后
+// 在每个任务变得可用时把它安排到worker上。每个map任务把它的输出
+// 放到若干"箱子"中,箱子的数量等于给定的reduce任务数量。
+// 一旦所有mapper完成,worker开始被分配reduce任务。
 //
-// When all tasks have been completed, the reducer outputs are merged,
-// statistics are collected, and the master is shut down.
+// 当所有任务都完成时,reducer的输出被合并,
+// 统计信息被收集,然后master被关闭。
 //
-// Note that this implementation assumes a shared file system.
+// 注意这个实现假设有一个共享的文件系统。
 
 // 在指定的mapper和reducer数量上面执行mapreduce工作.
 // 首先,在指定数量的mapper上面分配输入文件，然后分配每个任务到可用的worker。每个map任务将它的输出
@@ -131,15 +131,15 @@ func (mr *Master) run(jobName string, files []string, nreduce int,
 	mr.doneChannel <- true
 }
 
-// Wait blocks until the currently scheduled work has completed.
-// This happens when all tasks have scheduled and completed, the final output
-// have been computed, and all workers have been shut down.
+// Wait阻塞,直到当前已安排的工作完成。
+// 这在所有任务都已安排并执行完成、最终输出
+// 已经计算出来、且所有worker都已关闭时发生。
 func (mr *Master) Wait() {
 	<-mr.doneChannel  // 等待run运行完成
 }
 
-// killWorkers cleans up all workers by sending each one a Shutdown RPC.
-// It also collects and returns the number of tasks each worker has performed.
+// killWorkers通过给每个worker发送一个Shutdown RPC来清理所有worker。
+// 它还收集并返回每个worker执行的任务数量。
 func (mr *Master) killWorkers() []int {
 	mr.Lock()
 	defer mr.Unlock()

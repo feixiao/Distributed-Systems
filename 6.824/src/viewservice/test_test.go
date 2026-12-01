@@ -49,7 +49,7 @@ func Test1(t *testing.T) {
 		t.Fatalf("there was a primary too soon")
 	}
 
-	// very first primary
+	// 最初的 primary
 	fmt.Printf("Test: First primary ...\n")
 
 	for i := 0; i < DeadPings*2; i++ {
@@ -62,7 +62,7 @@ func Test1(t *testing.T) {
 	check(t, ck1, ck1.me, "", 1)
 	fmt.Printf("  ... Passed\n")
 
-	// very first backup
+	// 最初的 backup
 	fmt.Printf("Test: First backup ...\n")
 
 	{
@@ -79,7 +79,7 @@ func Test1(t *testing.T) {
 	}
 	fmt.Printf("  ... Passed\n")
 
-	// primary dies, backup should take over
+	// primary 死亡，backup 应该接管
 	fmt.Printf("Test: Backup takes over if primary fails ...\n")
 
 	{
@@ -96,7 +96,7 @@ func Test1(t *testing.T) {
 	}
 	fmt.Printf("  ... Passed\n")
 
-	// revive ck1, should become backup
+	// 让 ck1 复活，它应该成为 backup
 	fmt.Printf("Test: Restarted server becomes backup ...\n")
 
 	{
@@ -114,10 +114,10 @@ func Test1(t *testing.T) {
 	}
 	fmt.Printf("  ... Passed\n")
 
-	// start ck3, kill the primary (ck2), the previous backup (ck1)
-	// should become the server, and ck3 the backup.
-	// this should happen in a single view change, without
-	// any period in which there's no backup.
+	// 启动 ck3，杀掉 primary（ck2），之前的 backup（ck1）
+	// 应该成为服务器，而 ck3 成为 backup。
+	// 这一切应该在一次视图变更中完成，
+	// 期间不能出现没有 backup 的空档。
 	fmt.Printf("Test: Idle third server becomes backup if primary fails ...\n")
 
 	{
@@ -136,8 +136,8 @@ func Test1(t *testing.T) {
 	}
 	fmt.Printf("  ... Passed\n")
 
-	// kill and immediately restart the primary -- does viewservice
-	// conclude primary is down even though it's pinging?
+	// 杀掉 primary 并立即重启它 —— 即使它还在 ping，viewservice
+	// 会不会认为 primary 已死？
 	fmt.Printf("Test: Restarted primary treated as dead ...\n")
 
 	{
@@ -161,8 +161,8 @@ func Test1(t *testing.T) {
 
 	fmt.Printf("Test: Dead backup is removed from view ...\n")
 
-	// set up a view with just 3 as primary,
-	// to prepare for the next test.
+	// 建立一个只有 3 作为 primary 的视图，
+	// 为下一个测试做准备。
 	{
 		for i := 0; i < DeadPings*3; i++ {
 			vx, _ := ck3.Get()
@@ -176,13 +176,13 @@ func Test1(t *testing.T) {
 	}
 	fmt.Printf("  ... Passed\n")
 
-	// does viewserver wait for ack of previous view before
-	// starting the next one?
+	// viewserver 在开始下一个视图之前
+	// 是否等待上一个视图的 ack？
 	fmt.Printf("Test: Viewserver waits for primary to ack view ...\n")
 
 	{
-		// set up p=ck3 b=ck1, but
-		// but do not ack
+		// 建立 p=ck3 b=ck1 的视图，但是
+		// 不进行 ack
 		vx, _ := ck1.Get()
 		for i := 0; i < DeadPings*3; i++ {
 			ck1.Ping(0)
@@ -195,8 +195,8 @@ func Test1(t *testing.T) {
 		}
 		check(t, ck1, ck3.me, ck1.me, vx.Viewnum+1)
 		vy, _ := ck1.Get()
-		// ck3 is the primary, but it never acked.
-		// let ck3 die. check that ck1 is not promoted.
+		// ck3 是 primary，但它从未 ack。
+		// 让 ck3 死亡。检查 ck1 不会被提升。
 		for i := 0; i < DeadPings*3; i++ {
 			v, _ := ck1.Ping(vy.Viewnum)
 			if v.Viewnum > vy.Viewnum {
@@ -208,8 +208,8 @@ func Test1(t *testing.T) {
 	}
 	fmt.Printf("  ... Passed\n")
 
-	// if old servers die, check that a new (uninitialized) server
-	// cannot take over.
+	// 如果旧服务器都死了，检查新的（未初始化的）服务器
+	// 不能接管。
 	fmt.Printf("Test: Uninitialized server can't become primary ...\n")
 
 	{

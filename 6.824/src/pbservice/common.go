@@ -8,14 +8,14 @@ const (
 
 type Err string
 
-// Put or Append
+// Put 或 Append
 type PutAppendArgs struct {
 	Key   string
 	Value string
-	// You'll have to add definitions here.
+	// 你要在这里添加定义。
 
-	// Field names must start with capital letters,
-	// otherwise RPC will break.
+	// 字段名必须以大写字母开头，
+	// 否则 RPC 会出错。
 }
 
 type PutAppendReply struct {
@@ -24,7 +24,7 @@ type PutAppendReply struct {
 
 type GetArgs struct {
 	Key string
-	// You'll have to add definitions here.
+	// 你要在这里添加定义。
 }
 
 type GetReply struct {
@@ -33,4 +33,4 @@ type GetReply struct {
 }
 
 
-// Your RPC definitions here.
+// 你的 RPC 定义放这里。

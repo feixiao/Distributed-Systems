@@ -23,9 +23,9 @@ func tu(t *testing.T, ck *Clerk, lockname string, expected bool) {
 }
 
 //
-// cook up a unique-ish UNIX-domain socket name
-// in /var/tmp. can't use current directory since
-// AFS doesn't support UNIX-domain sockets.
+// 构造一个大致唯一的 UNIX domain socket 名字，
+// 放在 /var/tmp 下。不能用当前目录，
+// 因为 AFS 不支持 UNIX domain socket。
 //
 func port(suffix string) string {
 	s := "/var/tmp/824-"
@@ -43,8 +43,8 @@ func TestBasic(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	ck := MakeClerk(phost, bhost)
 
@@ -73,8 +73,8 @@ func TestPrimaryFail1(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	ck := MakeClerk(phost, bhost)
 
@@ -112,8 +112,8 @@ func TestPrimaryFail2(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	ck1 := MakeClerk(phost, bhost)
 	ck2 := MakeClerk(phost, bhost)
@@ -138,8 +138,8 @@ func TestPrimaryFail3(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	ck1 := MakeClerk(phost, bhost)
 
@@ -160,8 +160,8 @@ func TestPrimaryFail4(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	ck1 := MakeClerk(phost, bhost)
 	ck2 := MakeClerk(phost, bhost)
@@ -183,8 +183,8 @@ func TestPrimaryFail5(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	ck1 := MakeClerk(phost, bhost)
 	ck2 := MakeClerk(phost, bhost)
@@ -208,8 +208,8 @@ func TestPrimaryFail6(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	ck1 := MakeClerk(phost, bhost)
 	ck2 := MakeClerk(phost, bhost)
@@ -234,8 +234,8 @@ func TestPrimaryFail7(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	ck1 := MakeClerk(phost, bhost)
 	ck2 := MakeClerk(phost, bhost)
@@ -251,7 +251,7 @@ func TestPrimaryFail7(t *testing.T) {
 	go func() {
 		ok := false
 		defer func() { ch <- ok }()
-		tu(t, ck2, "b", true) // 2 second delay until retry
+		tu(t, ck2, "b", true) // 重试前有 2 秒的延迟
 		ok = true
 	}()
 	time.Sleep(1 * time.Second)
@@ -274,8 +274,8 @@ func TestPrimaryFail8(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	ck1 := MakeClerk(phost, bhost)
 	ck2 := MakeClerk(phost, bhost)
@@ -289,7 +289,7 @@ func TestPrimaryFail8(t *testing.T) {
 	go func() {
 		ok := false
 		defer func() { ch <- ok }()
-		tu(t, ck2, "a", false) // 2 second delay until retry
+		tu(t, ck2, "a", false) // 重试前有 2 秒的延迟
 		ok = true
 	}()
 	time.Sleep(1 * time.Second)
@@ -312,8 +312,8 @@ func TestBackupFail(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	ck := MakeClerk(phost, bhost)
 
@@ -351,8 +351,8 @@ func TestMany(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	const nclients = 2
 	const nlocks = 10
@@ -409,8 +409,8 @@ func TestConcurrentCounts(t *testing.T) {
 
 	phost := port("p")
 	bhost := port("b")
-	p := StartServer(phost, bhost, true)  // primary
-	b := StartServer(phost, bhost, false) // backup
+	p := StartServer(phost, bhost, true)  // 主服务器
+	b := StartServer(phost, bhost, false) // 备份服务器
 
 	const nclients = 2
 	const nlocks = 1
@@ -460,8 +460,8 @@ func TestConcurrentCounts(t *testing.T) {
 			nu += unlocks[xi][locknum]
 		}
 		locked := ck.Unlock(strconv.Itoa(locknum))
-		// fmt.Printf("lock=%d nl=%d nu=%d locked=%v\n",
-		//   locknum, nl, nu, locked)
+		// fmt.Printf("锁=%d 加锁次数=%d 解锁次数=%d 最终锁定=%v\n",
+		//   locknum, nl, nu, locked)（锁号、加锁次数、解锁次数、最终是否锁定）
 		if nl < nu || nl > nu+1 {
 			t.Fatal("lock race 1")
 		}

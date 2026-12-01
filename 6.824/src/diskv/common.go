@@ -1,12 +1,12 @@
 package diskv
 
 //
-// Sharded key/value server.
-// Lots of replica groups, each running op-at-a-time paxos.
-// Shardmaster decides which group serves each shard.
-// Shardmaster may change shard assignment from time to time.
+// 分片 key/value 服务器。
+// 许多复制组，每个组运行 op-at-a-time paxos。
+// Shardmaster 决定哪个组负责哪个 shard。
+// Shardmaster 会不时改变 shard 的分配。
 //
-// You will have to modify these definitions.
+// 你必须修改这些定义。
 //
 
 const (
@@ -20,10 +20,10 @@ type Err string
 type PutAppendArgs struct {
 	Key   string
 	Value string
-	Op    string // "Put" or "Append"
-	// You'll have to add definitions here.
-	// Field names must start with capital letters,
-	// otherwise RPC will break.
+	Op    string // "Put" 或 "Append"
+	// 你要在这里添加定义。
+	// 字段名必须以大写字母开头，
+	// 否则 RPC 会出错。
 
 }
 
@@ -33,7 +33,7 @@ type PutAppendReply struct {
 
 type GetArgs struct {
 	Key string
-	// You'll have to add definitions here.
+	// 你要在这里添加定义。
 }
 
 type GetReply struct {

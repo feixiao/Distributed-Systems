@@ -9,19 +9,19 @@ import (
 	"sync"
 )
 
-// Worker holds the state for a server waiting for DoTask or Shutdown RPCs
+// Worker保存一台等待DoTask或Shutdown RPC的服务器端的状态
 type Worker struct {
 	sync.Mutex
 
 	name   string				// worker的名字
 	Map    func(string, string) []KeyValue	
 	Reduce func(string, []string) string
-	nRPC   int // protected by mutex
-	nTasks int // protected by mutex
+	nRPC   int // 由互斥锁保护
+	nTasks int // 由互斥锁保护
 	l      net.Listener
 }
 
-// DoTask is called by the master when a new task is being scheduled on this worker.
+// DoTask在新任务被安排到该worker上时由master调用。
 func (wk *Worker) DoTask(arg *DoTaskArgs, _ *struct{}) error {
 	fmt.Printf("%s: given %v task #%d on file %s (nios: %d)\n",
 		wk.name, arg.Phase, arg.TaskNumber, arg.File, arg.NumOtherPhase)
@@ -37,19 +37,19 @@ func (wk *Worker) DoTask(arg *DoTaskArgs, _ *struct{}) error {
 	return nil
 }
 
-// Shutdown is called by the master when all work has been completed.
-// We should respond with the number of tasks we have processed.
+// Shutdown在全部工作完成时由master调用。
+// 我们应该以已处理的任务数量作为回应。
 func (wk *Worker) Shutdown(_ *struct{}, res *ShutdownReply) error {
 	debug("Shutdown %s\n", wk.name)
 	wk.Lock()
 	defer wk.Unlock()
 	res.Ntasks = wk.nTasks
 	wk.nRPC = 1
-	wk.nTasks-- // Don't count the shutdown RPC
+	wk.nTasks-- // 不统计shutdown RPC
 	return nil
 }
 
-// Tell the master we exist and ready to work
+// 告诉master我们存在并且已经准备好工作
 func (wk *Worker) register(master string) {
 	args := new(RegisterArgs)
 	args.Worker = wk.name
@@ -59,8 +59,8 @@ func (wk *Worker) register(master string) {
 	}
 }
 
-// RunWorker sets up a connection with the master, registers its address, and
-// waits for tasks to be scheduled.
+// RunWorker建立与master的连接,注册它的地址,并
+// 等待任务被安排。
 func RunWorker(MasterAddress string, me string,
 	MapFunc func(string, string) []KeyValue,
 	ReduceFunc func(string, []string) string,
@@ -74,7 +74,7 @@ func RunWorker(MasterAddress string, me string,
 	wk.nRPC = nRPC
 	rpcs := rpc.NewServer()
 	rpcs.Register(wk)
-	os.Remove(me) // only needed for "unix"
+	os.Remove(me) // 只对"unix"需要
 	l, e := net.Listen("unix", me)
 	if e != nil {
 		log.Fatal("RunWorker: worker ", me, " error: ", e)

@@ -9,8 +9,8 @@ import (
 	"sort"
 )
 
-// merge combines the results of the many reduce jobs into a single output file
-// XXX use merge sort
+// merge把许多reduce作业的结果合并成单个输出文件
+// XXX 使用归并排序
 // 将reduce工作产生的结果合并成一个输出文件。
 func (mr *Master) merge() {
 	debug("Merge phase")
@@ -55,7 +55,7 @@ func (mr *Master) merge() {
 	file.Close()
 }
 
-// removeFile is a simple wrapper around os.Remove that logs errors.
+// removeFile是os.Remove的一个简单封装,会记录错误。
 func removeFile(n string) {
 	err := os.Remove(n)
 	if err != nil {
@@ -63,7 +63,7 @@ func removeFile(n string) {
 	}
 }
 
-// CleanupFiles removes all intermediate files produced by running mapreduce.
+// CleanupFiles删除运行mapreduce产生的所有中间文件。
 // 删除mapreduce删除的全部中间文件。
 func (mr *Master) CleanupFiles() {
 	for i := range mr.files {

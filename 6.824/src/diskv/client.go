@@ -9,10 +9,10 @@ import "crypto/rand"
 import "math/big"
 
 type Clerk struct {
-	mu     sync.Mutex // one RPC at a time
+	mu     sync.Mutex // 一次只处理一个 RPC
 	sm     *shardmaster.Clerk
 	config shardmaster.Config
-	// You'll have to modify Clerk.
+	// 你必须修改 Clerk。
 }
 
 func nrand() int64 {
@@ -25,26 +25,26 @@ func nrand() int64 {
 func MakeClerk(shardmasters []string) *Clerk {
 	ck := new(Clerk)
 	ck.sm = shardmaster.MakeClerk(shardmasters)
-	// You'll have to modify MakeClerk.
+	// 你必须修改 MakeClerk。
 	return ck
 }
 
 //
-// call() sends an RPC to the rpcname handler on server srv
-// with arguments args, waits for the reply, and leaves the
-// reply in reply. the reply argument should be a pointer
-// to a reply structure.
+// call() 向服务器 srv 上的 rpcname 处理器
+// 发送一个带参数 args 的 RPC，等待应答，
+// 并把应答放在 reply 中。reply 参数应该是
+// 一个指向应答结构体的指针。
 //
-// the return value is true if the server responded, and false
-// if call() was not able to contact the server. in particular,
-// the reply's contents are only valid if call() returned true.
+// 返回值在服务器有应答时为 true，
+// call() 无法联系到服务器时为 false。特别是，
+// 只有 call() 返回 true 时 reply 的内容才有效。
 //
-// you should assume that call() will return an
-// error after a while if the server is dead.
-// don't provide your own time-out mechanism.
+// 你应该假定，如果服务器已死，call() 过一会儿
+// 会返回一个错误。
+// 不要自己实现超时机制。
 //
-// please use call() to send all RPCs, in client.go and server.go.
-// please don't change this function.
+// 在 client.go 和 server.go 中，请用 call() 发送所有 RPC。
+// 请不要修改这个函数。
 //
 func call(srv string, rpcname string,
 	args interface{}, reply interface{}) bool {
@@ -64,9 +64,9 @@ func call(srv string, rpcname string,
 }
 
 //
-// which shard is a key in?
-// please use this function,
-// and please do not change it.
+// 一个 key 属于哪个 shard？
+// 请使用这个函数，
+// 请不要修改它。
 //
 func key2shard(key string) int {
 	shard := 0
@@ -78,15 +78,15 @@ func key2shard(key string) int {
 }
 
 //
-// fetch the current value for a key.
-// returns "" if the key does not exist.
-// keeps trying forever in the face of all other errors.
+// 获取一个 key 的当前值。
+// 如果 key 不存在则返回 ""。
+// 面对其他一切错误都一直重试下去。
 //
 func (ck *Clerk) Get(key string) string {
 	ck.mu.Lock()
 	defer ck.mu.Unlock()
 
-	// You'll have to modify Get().
+	// 你必须修改 Get()。
 
 	for {
 		shard := key2shard(key)
@@ -96,7 +96,7 @@ func (ck *Clerk) Get(key string) string {
 		servers, ok := ck.config.Groups[gid]
 
 		if ok {
-			// try each server in the shard's replication group.
+			// 尝试该 shard 复制组中的每一个服务器。
 			for _, srv := range servers {
 				args := &GetArgs{}
 				args.Key = key
@@ -113,17 +113,17 @@ func (ck *Clerk) Get(key string) string {
 
 		time.Sleep(100 * time.Millisecond)
 
-		// ask master for a new configuration.
+		// 向 master 询问一个新的配置。
 		ck.config = ck.sm.Query(-1)
 	}
 }
 
-// send a Put or Append request.
+// 发送一个 Put 或 Append 请求。
 func (ck *Clerk) PutAppend(key string, value string, op string) {
 	ck.mu.Lock()
 	defer ck.mu.Unlock()
 
-	// You'll have to modify PutAppend().
+	// 你必须修改 PutAppend()。
 
 	for {
 		shard := key2shard(key)
@@ -133,7 +133,7 @@ func (ck *Clerk) PutAppend(key string, value string, op string) {
 		servers, ok := ck.config.Groups[gid]
 
 		if ok {
-			// try each server in the shard's replication group.
+			// 尝试该 shard 复制组中的每一个服务器。
 			for _, srv := range servers {
 				args := &PutAppendArgs{}
 				args.Key = key
@@ -152,7 +152,7 @@ func (ck *Clerk) PutAppend(key string, value string, op string) {
 
 		time.Sleep(100 * time.Millisecond)
 
-		// ask master for a new configuration.
+		// 向 master 询问一个新的配置。
 		ck.config = ck.sm.Query(-1)
 	}
 }

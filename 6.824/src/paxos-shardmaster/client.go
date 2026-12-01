@@ -1,8 +1,8 @@
 package shardmaster
 
 //
-// Shardmaster clerk.
-// Please don't change this file.
+// Shardmaster 的 clerk。
+// 请不要修改这个文件。
 //
 
 import "net/rpc"
@@ -10,7 +10,7 @@ import "time"
 import "fmt"
 
 type Clerk struct {
-	servers []string // shardmaster replicas
+	servers []string // shardmaster 副本
 }
 
 func MakeClerk(servers []string) *Clerk {
@@ -20,21 +20,21 @@ func MakeClerk(servers []string) *Clerk {
 }
 
 //
-// call() sends an RPC to the rpcname handler on server srv
-// with arguments args, waits for the reply, and leaves the
-// reply in reply. the reply argument should be a pointer
-// to a reply structure.
+// call() 向服务器 srv 上名为 rpcname 的处理器
+// 发送参数为 args 的 RPC，等待应答，
+// 并把应答保存在 reply 中。reply 参数
+// 应该是一个指向 reply 结构的指针。
 //
-// the return value is true if the server responded, and false
-// if call() was not able to contact the server. in particular,
-// the reply's contents are only valid if call() returned true.
+// 如果服务器作出了应答，返回值为 true；
+// 如果 call() 无法联系到服务器，则为 false。特别是，
+// 只有当 call() 返回 true 时，reply 的内容才是有效的。
 //
-// you should assume that call() will return an
-// error after a while if the server is dead.
-// don't provide your own time-out mechanism.
+// 你应该假设：如果服务器已经死掉，call() 过一会儿
+// 会返回一个错误。
+// 不要自己提供超时机制。
 //
-// please use call() to send all RPCs, in client.go and server.go.
-// please don't change this function.
+// 在 client.go 和 server.go 中，请使用 call() 发送所有 RPC。
+// 请不要修改这个函数。
 //
 func call(srv string, rpcname string,
 	args interface{}, reply interface{}) bool {
@@ -55,7 +55,7 @@ func call(srv string, rpcname string,
 
 func (ck *Clerk) Query(num int) Config {
 	for {
-		// try each known server.
+		// 尝试每个已知的服务器。
 		for _, srv := range ck.servers {
 			args := &QueryArgs{}
 			args.Num = num
@@ -71,7 +71,7 @@ func (ck *Clerk) Query(num int) Config {
 
 func (ck *Clerk) Join(gid int64, servers []string) {
 	for {
-		// try each known server.
+		// 尝试每个已知的服务器。
 		for _, srv := range ck.servers {
 			args := &JoinArgs{}
 			args.GID = gid
@@ -88,7 +88,7 @@ func (ck *Clerk) Join(gid int64, servers []string) {
 
 func (ck *Clerk) Leave(gid int64) {
 	for {
-		// try each known server.
+		// 尝试每个已知的服务器。
 		for _, srv := range ck.servers {
 			args := &LeaveArgs{}
 			args.GID = gid
@@ -104,7 +104,7 @@ func (ck *Clerk) Leave(gid int64) {
 
 func (ck *Clerk) Move(shard int, gid int64) {
 	for {
-		// try each known server.
+		// 尝试每个已知的服务器。
 		for _, srv := range ck.servers {
 			args := &MoveArgs{}
 			args.Shard = shard

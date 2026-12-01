@@ -1,7 +1,7 @@
 package main
 
 //
-// see directions in pbc.go
+// 见 pbc.go 中的说明
 //
 
 import "time"

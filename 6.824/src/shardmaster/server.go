@@ -13,55 +13,53 @@ type ShardMaster struct {
 	rf      *raft.Raft
 	applyCh chan raft.ApplyMsg
 
-	// Your data here.
+	// 你的数据放这里。
 
-	configs []Config // indexed by config num
+	configs []Config // 以 config num 为下标
 }
 
 
 type Op struct {
-	// Your data here.
+	// 你的数据放这里。
 }
 
 
 func (sm *ShardMaster) Join(args *JoinArgs, reply *JoinReply) {
-	// Your code here.
+	// 你的代码放这里。
 }
 
 func (sm *ShardMaster) Leave(args *LeaveArgs, reply *LeaveReply) {
-	// Your code here.
+	// 你的代码放这里。
 }
 
 func (sm *ShardMaster) Move(args *MoveArgs, reply *MoveReply) {
-	// Your code here.
+	// 你的代码放这里。
 }
 
 func (sm *ShardMaster) Query(args *QueryArgs, reply *QueryReply) {
-	// Your code here.
+	// 你的代码放这里。
 }
 
 
 //
-// the tester calls Kill() when a ShardMaster instance won't
-// be needed again. you are not required to do anything
-// in Kill(), but it might be convenient to (for example)
-// turn off debug output from this instance.
+// 测试器在某个 ShardMaster 实例不再需要时调用 Kill()。
+// 你不需要在 Kill() 中做任何事情，但做一些事情也许很方便
+// （例如）关闭来自该实例的调试输出。
 //
 func (sm *ShardMaster) Kill() {
 	sm.rf.Kill()
-	// Your code here, if desired.
+	// 你的代码放这里（如果你愿意的话）。
 }
 
-// needed by shardkv tester
+// shardkv 的测试器需要它
 func (sm *ShardMaster) Raft() *raft.Raft {
 	return sm.rf
 }
 
 //
-// servers[] contains the ports of the set of
-// servers that will cooperate via Paxos to
-// form the fault-tolerant shardmaster service.
-// me is the index of the current server in servers[].
+// servers[] 包含那组将通过 Paxos 协作、
+// 组成容错 shardmaster 服务的服务器
+// 的端口。me 是当前服务器在 servers[] 中的下标。
 //
 func StartServer(servers []*labrpc.ClientEnd, me int, persister *raft.Persister) *ShardMaster {
 	sm := new(ShardMaster)
@@ -74,7 +72,7 @@ func StartServer(servers []*labrpc.ClientEnd, me int, persister *raft.Persister)
 	sm.applyCh = make(chan raft.ApplyMsg)
 	sm.rf = raft.Make(servers, me, persister, sm.applyCh)
 
-	// Your code here.
+	// 你的代码放这里。
 
 	return sm
 }

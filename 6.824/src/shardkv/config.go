@@ -21,7 +21,7 @@ func randstring(n int) string {
 	return s[0:n]
 }
 
-// Randomize server handles
+// 随机化服务器句柄
 func random_handles(kvh []*labrpc.ClientEnd) []*labrpc.ClientEnd {
 	sa := make([]*labrpc.ClientEnd, len(kvh))
 	copy(sa, kvh)
@@ -50,7 +50,7 @@ type config struct {
 	mck           *shardmaster.Clerk
 
 	ngroups int
-	n       int // servers per k/v group
+	n       int // 每个 k/v 组中的服务器数
 	groups  []*group
 
 	clerks       map[*Clerk][]string
@@ -64,7 +64,7 @@ func (cfg *config) cleanup() {
 	}
 }
 
-// check that no server's log is too big.
+// 检查没有一台服务器的日志过大。
 func (cfg *config) checklogs() {
 	for gi := 0; gi < cfg.ngroups; gi++ {
 		for i := 0; i < cfg.n; i++ {
@@ -81,13 +81,13 @@ func (cfg *config) checklogs() {
 	}
 }
 
-// master server name for labrpc.
+// labrpc 用的 master 服务器名字。
 func (cfg *config) mastername(i int) string {
 	return "master" + strconv.Itoa(i)
 }
 
-// shard server name for labrpc.
-// i'th server of group gid.
+// labrpc 用的 shard 服务器名字。
+// gid 组中的第 i 台服务器。
 func (cfg *config) servername(gid int, i int) string {
 	return "server-" + strconv.Itoa(gid) + "-" + strconv.Itoa(i)
 }
@@ -96,7 +96,7 @@ func (cfg *config) makeClient() *Clerk {
 	cfg.mu.Lock()
 	defer cfg.mu.Unlock()
 
-	// ClientEnds to talk to master service.
+	// 用于与 master 服务通信的 ClientEnd。
 	ends := make([]*labrpc.ClientEnd, cfg.nmasters)
 	endnames := make([]string, cfg.n)
 	for j := 0; j < cfg.nmasters; j++ {
@@ -129,14 +129,14 @@ func (cfg *config) deleteClient(ck *Clerk) {
 	delete(cfg.clerks, ck)
 }
 
-// Shutdown i'th server of gi'th group, by isolating it
+// 通过隔离来关闭 gi 组中的第 i 台服务器
 func (cfg *config) ShutdownServer(gi int, i int) {
 	cfg.mu.Lock()
 	defer cfg.mu.Unlock()
 
 	gg := cfg.groups[gi]
 
-	// prevent this server from sending
+	// 阻止这台服务器发送
 	for j := 0; j < len(gg.servers); j++ {
 		name := gg.endnames[i][j]
 		cfg.net.Enable(name, false)
@@ -146,18 +146,18 @@ func (cfg *config) ShutdownServer(gi int, i int) {
 		cfg.net.Enable(name, false)
 	}
 
-	// disable client connections to the server.
-	// it's important to do this before creating
-	// the new Persister in saved[i], to avoid
-	// the possibility of the server returning a
-	// positive reply to an Append but persisting
-	// the result in the superseded Persister.
+	// 断开客户端到该服务器的连接。
+	// 在创建 saved[i] 中的新 Persister 之前做这一步很重要，
+	// 以避免这样一种可能：
+	// 服务器对一个 Append 请求返回了肯定应答，
+	// 却把结果持久化到了已被替换的
+	// Persister 中。
 	cfg.net.DeleteServer(cfg.servername(gg.gid, i))
 
-	// a fresh persister, in case old instance
-	// continues to update the Persister.
-	// but copy old persister's content so that we always
-	// pass Make() the last persisted state.
+	// 一个全新的 persister，以防旧实例
+	// 还在继续更新 Persister。
+	// 但要先复制旧 persister 的内容，这样我们总是
+	// 把最后一次持久化的状态传给 Make()。
 	if gg.saved[i] != nil {
 		gg.saved[i] = gg.saved[i].Copy()
 	}
@@ -177,20 +177,20 @@ func (cfg *config) ShutdownGroup(gi int) {
 	}
 }
 
-// start i'th server in gi'th group
+// 启动 gi 组中的第 i 台服务器
 func (cfg *config) StartServer(gi int, i int) {
 	cfg.mu.Lock()
 
 	gg := cfg.groups[gi]
 
-	// a fresh set of outgoing ClientEnd names
-	// to talk to other servers in this group.
+	// 一套全新的发送端 ClientEnd 名字，
+	// 用于与本组的其他服务器通信。
 	gg.endnames[i] = make([]string, cfg.n)
 	for j := 0; j < cfg.n; j++ {
 		gg.endnames[i][j] = randstring(20)
 	}
 
-	// and the connections to other servers in this group.
+	// 以及到本组其他服务器的连接。
 	ends := make([]*labrpc.ClientEnd, cfg.n)
 	for j := 0; j < cfg.n; j++ {
 		ends[j] = cfg.net.MakeEnd(gg.endnames[i][j])
@@ -198,7 +198,7 @@ func (cfg *config) StartServer(gi int, i int) {
 		cfg.net.Enable(gg.endnames[i][j], true)
 	}
 
-	// ends to talk to shardmaster service
+	// 用于与 shardmaster 服务通信的 ends
 	mends := make([]*labrpc.ClientEnd, cfg.nmasters)
 	gg.mendnames[i] = make([]string, cfg.nmasters)
 	for j := 0; j < cfg.nmasters; j++ {
@@ -208,11 +208,11 @@ func (cfg *config) StartServer(gi int, i int) {
 		cfg.net.Enable(gg.mendnames[i][j], true)
 	}
 
-	// a fresh persister, so old instance doesn't overwrite
-	// new instance's persisted state.
-	// give the fresh persister a copy of the old persister's
-	// state, so that the spec is that we pass StartKVServer()
-	// the last persisted state.
+	// 一个全新的 persister，这样旧实例就不会覆盖
+	// 新实例的持久化状态。
+	// 给新 persister 一份旧 persister 状态的副本，
+	// 因为按规格要求，我们要把最后一次
+	// 持久化的状态传给 StartKVServer()。
 	if gg.saved[i] != nil {
 		gg.saved[i] = gg.saved[i].Copy()
 	} else {
@@ -245,7 +245,7 @@ func (cfg *config) StartGroup(gi int) {
 }
 
 func (cfg *config) StartMasterServer(i int) {
-	// ClientEnds to talk to other master replicas.
+	// 用于与其他 master 副本通信的 ClientEnd。
 	ends := make([]*labrpc.ClientEnd, cfg.nmasters)
 	for j := 0; j < cfg.nmasters; j++ {
 		endname := randstring(20)
@@ -267,7 +267,7 @@ func (cfg *config) StartMasterServer(i int) {
 }
 
 func (cfg *config) shardclerk() *shardmaster.Clerk {
-	// ClientEnds to talk to master service.
+	// 用于与 master 服务通信的 ClientEnd。
 	ends := make([]*labrpc.ClientEnd, cfg.nmasters)
 	for j := 0; j < cfg.nmasters; j++ {
 		name := randstring(20)
@@ -279,7 +279,7 @@ func (cfg *config) shardclerk() *shardmaster.Clerk {
 	return shardmaster.MakeClerk(ends)
 }
 
-// tell the shardmaster that a group is joining.
+// 告诉 shardmaster 某个组要加入。
 func (cfg *config) join(gi int) {
 	cfg.joinm([]int{gi})
 }
@@ -297,7 +297,7 @@ func (cfg *config) joinm(gis []int) {
 	cfg.mck.Join(m)
 }
 
-// tell the shardmaster that a group is leaving.
+// 告诉 shardmaster 某个组要离开。
 func (cfg *config) leave(gi int) {
 	cfg.leavem([]int{gi})
 }
@@ -317,7 +317,7 @@ func make_config(t *testing.T, n int, unreliable bool, maxraftstate int) *config
 	cfg.maxraftstate = maxraftstate
 	cfg.net = labrpc.MakeNetwork()
 
-	// master
+	// master 服务器
 	cfg.nmasters = 3
 	cfg.masterservers = make([]*shardmaster.ShardMaster, cfg.nmasters)
 	for i := 0; i < cfg.nmasters; i++ {
@@ -342,7 +342,7 @@ func make_config(t *testing.T, n int, unreliable bool, maxraftstate int) *config
 	}
 
 	cfg.clerks = make(map[*Clerk][]string)
-	cfg.nextClientId = cfg.n + 1000 // client ids start 1000 above the highest serverid
+	cfg.nextClientId = cfg.n + 1000 // 客户端 id 从最高服务器 id 之上 1000 开始
 
 	cfg.net.Reliable(!unreliable)
 

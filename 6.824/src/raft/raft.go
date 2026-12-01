@@ -1,20 +1,19 @@
 package raft
 
 //
-// this is an outline of the API that raft must expose to
-// the service (or tester). see comments below for
-// each of these functions for more details.
+// 这是Raft必须向服务(或测试者)暴露的API大纲。
+// 关于每个函数的更多细节,参见下面的注释。
 //
 // rf = Make(...)
-//   create a new Raft server.
+//   创建一个新的Raft服务器。
 // rf.Start(command interface{}) (index, term, isleader)
-//   start agreement on a new log entry
+//   开始对一个新的日志条目进行一致性复制。
 // rf.GetState() (term, isLeader)
-//   ask a Raft for its current term, and whether it thinks it is leader
+//   询问一个Raft它当前的term,以及它是否认为自己就是leader。
 // ApplyMsg
-//   each time a new entry is committed to the log, each Raft peer
-//   should send an ApplyMsg to the service (or tester)
-//   in the same server.
+//   每当一个新条目被提交到日志中,每个Raft peer
+//   都应该向同一台服务器上的服务(或测试者)
+//   发送一个ApplyMsg。
 //
 
 import "sync"
@@ -26,29 +25,29 @@ import "labrpc"
 
 
 //
-// as each Raft peer becomes aware that successive log entries are
-// committed, the peer should send an ApplyMsg to the service (or
-// tester) on the same server, via the applyCh passed to Make().
+// 每当一个Raft peer意识到后续日志条目已被提交时,
+// 该peer就应该通过传给Make()的applyCh,向同一台
+// 服务器上的服务(或测试者)发送一个ApplyMsg。
 //
 type ApplyMsg struct {
 	Index       int
 	Command     interface{}
-	UseSnapshot bool   // ignore for lab2; only used in lab3
-	Snapshot    []byte // ignore for lab2; only used in lab3
+	UseSnapshot bool   // lab2中忽略;仅在lab3中使用
+	Snapshot    []byte // lab2中忽略;仅在lab3中使用
 }
 
 //
-// A Go object implementing a single Raft peer.
+// 一个实现单个Raft peer的Go对象。
 //
 type Raft struct {
 	mu        sync.Mutex
 	peers     []*labrpc.ClientEnd
 	persister *Persister
-	me        int // index into peers[]
+	me        int // 在peers[]中的索引
 
-	// Your data here.
-	// Look at the paper's Figure 2 for a description of what
-	// state a Raft server must maintain.
+	// 你的数据放在这里。
+	// 查看论文中的图2,它描述了一个
+	// Raft服务器必须维护哪些状态。
 	// 查看论文的图2部分，可知
 
 	/*
@@ -74,23 +73,23 @@ type Raft struct {
 
 }
 
-// return currentTerm and whether this server
-// believes it is the leader.
+// 返回currentTerm以及本服务器
+// 是否认为自己是leader。
 func (rf *Raft) GetState() (int, bool) {
 	var term int
 	var isleader bool
-	// Your code here.
+	// 你的代码写在这里。
 	return term, isleader
 }
 
 //
-// save Raft's persistent state to stable storage,
-// where it can later be retrieved after a crash and restart.
-// see paper's Figure 2 for a description of what should be persistent.
+// 将Raft的持久化状态保存到稳定存储中,
+// 以便在崩溃并重启之后可以取回。
+// 参见论文图2,了解哪些状态需要被持久化。
 //
 func (rf *Raft) persist() {
-	// Your code here.
-	// Example:
+	// 你的代码写在这里。
+	// 例如:
 	// w := new(bytes.Buffer)
 	// e := gob.NewEncoder(w)
 	// e.Encode(rf.xxx)
@@ -100,11 +99,11 @@ func (rf *Raft) persist() {
 }
 
 //
-// restore previously persisted state.
+// 恢复先前已持久化的状态。
 //
 func (rf *Raft) readPersist(data []byte) {
-	// Your code here.
-	// Example:
+	// 你的代码写在这里。
+	// 例如:
 	// r := bytes.NewBuffer(data)
 	// d := gob.NewDecoder(r)
 	// d.Decode(&rf.xxx)
@@ -115,42 +114,41 @@ func (rf *Raft) readPersist(data []byte) {
 
 
 //
-// example RequestVote RPC arguments structure.
+// RequestVote RPC参数结构示例。
 //
 type RequestVoteArgs struct {
-	// Your data here.
+	// 你的数据放在这里。
 }
 
 //
-// example RequestVote RPC reply structure.
+// RequestVote RPC返回值结构示例。
 //
 type RequestVoteReply struct {
-	// Your data here.
+	// 你的数据放在这里。
 }
 
 //
-// example RequestVote RPC handler.
+// RequestVote RPC处理函数示例。
 //
 func (rf *Raft) RequestVote(args RequestVoteArgs, reply *RequestVoteReply) {
-	// Your code here.
+	// 你的代码写在这里。
 }
 
 //
-// example code to send a RequestVote RPC to a server.
-// server is the index of the target server in rf.peers[].
-// expects RPC arguments in args.
-// fills in *reply with RPC reply, so caller should
-// pass &reply.
-// the types of the args and reply passed to Call() must be
-// the same as the types of the arguments declared in the
-// handler function (including whether they are pointers).
+// 向某台服务器发送RequestVote RPC的示例代码。
+// server是目标服务器在rf.peers[]中的索引。
+// 期望RPC参数放在args中。
+// 会用RPC返回值填充*reply,所以调用者应该
+// 传入&reply。
+// 传给Call()的args和reply的类型,必须与处理
+// 函数中声明的参数类型完全一致(包括是否为指针)。
 //
-// returns true if labrpc says the RPC was delivered.
+// 如果labrpc说RPC已成功送达,则返回true。
 //
-// if you're having trouble getting RPC to work, check that you've
-// capitalized all field names in structs passed over RPC, and
-// that the caller passes the address of the reply struct with &, not
-// the struct itself.
+// 如果你发现RPC无法正常工作,请检查你是否把
+// 通过RPC传输的struct中的所有字段名都首字母大写了,
+// 并且调用者是用&传入了reply struct的地址,而不是
+// struct本身。
 //
 func (rf *Raft) sendRequestVote(server int, args RequestVoteArgs, reply *RequestVoteReply) bool {
 	ok := rf.peers[server].Call("Raft.RequestVote", args, reply)
@@ -159,17 +157,15 @@ func (rf *Raft) sendRequestVote(server int, args RequestVoteArgs, reply *Request
 
 
 //
-// the service using Raft (e.g. a k/v server) wants to start
-// agreement on the next command to be appended to Raft's log. if this
-// server isn't the leader, returns false. otherwise start the
-// agreement and return immediately. there is no guarantee that this
-// command will ever be committed to the Raft log, since the leader
-// may fail or lose an election.
+// 使用Raft的服务(例如一个k/v服务器)想要开始对下一条要追加到
+// Raft日志的命令进行一致性复制。如果本服务器不是leader,
+// 返回false。否则开始一致性复制并立即返回。没有任何
+// 保证说这条命令最终一定会被提交到Raft日志中,因为leader
+// 可能会故障,或者输掉一次选举。
 //
-// the first return value is the index that the command will appear at
-// if it's ever committed. the second return value is the current
-// term. the third return value is true if this server believes it is
-// the leader.
+// 第一个返回值是这条命令(如果被提交)在日志中的索引。
+// 第二个返回值是当前term。第三个返回值在本服务器
+// 认为自己是leader时为true。
 //
 func (rf *Raft) Start(command interface{}) (int, int, bool) {
 	index := -1
@@ -181,25 +177,23 @@ func (rf *Raft) Start(command interface{}) (int, int, bool) {
 }
 
 //
-// the tester calls Kill() when a Raft instance won't
-// be needed again. you are not required to do anything
-// in Kill(), but it might be convenient to (for example)
-// turn off debug output from this instance.
+// 当某个Raft实例不再需要时,测试者会调用Kill()。
+// 你不需要在Kill()中做任何事情,但做一些事可能更方便,
+// 比如(例如)关闭这个实例的调试输出。
 //
 func (rf *Raft) Kill() {
-	// Your code here, if desired.
+	// 如果你愿意,可以写自己的代码。
 }
 
 //
-// the service or tester wants to create a Raft server. the ports
-// of all the Raft servers (including this one) are in peers[]. this
-// server's port is peers[me]. all the servers' peers[] arrays
-// have the same order. persister is a place for this server to
-// save its persistent state, and also initially holds the most
-// recent saved state, if any. applyCh is a channel on which the
-// tester or service expects Raft to send ApplyMsg messages.
-// Make() must return quickly, so it should start goroutines
-// for any long-running work.
+// 服务或测试者想要创建一个Raft服务器。所有Raft服务器
+// (包括本服务器)的地址都在peers[]中,本服务器的地址是
+// peers[me]。所有服务器的peers[]数组顺序相同。persister
+// 是这个服务器用来保存其持久化状态的地方,并且初始时也持有
+// 最近一次保存的状态(如果有的话)。applyCh是一个channel,
+// 测试者或服务期望Raft通过它发送ApplyMsg消息。
+// Make()必须快速返回,所以它应该为任何长时间运行的工作
+// 启动goroutine。
 //
 // 建一个Raft端点。
 // peers参数是通往其他Raft端点处于连接状态下的RPC连接。
@@ -211,9 +205,9 @@ func Make(peers []*labrpc.ClientEnd, me int,
 	rf.persister = persister
 	rf.me = me
 
-	// Your initialization code here.
+	// 你的初始化代码写在这里。
 
-	// initialize from state persisted before a crash
+	// 从崩溃前持久化的状态中初始化
 	rf.readPersist(persister.ReadRaftState())
 
 

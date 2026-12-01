@@ -1,15 +1,15 @@
 package main
 
-// export GOPATH=~/6.824
-// go build lockd.go
-// go build lockc.go
+// 设置GOPATH: export GOPATH=~/6.824
+// 编译锁服务器: go build lockd.go
+// 编译锁客户端: go build lockc.go
 // ./lockd -p a b &
 // ./lockd -b a b &
 // ./lockc -l a b lx
 // ./lockc -u a b lx
 //
-// on Athena, use /tmp/myname-a and /tmp/myname-b
-// instead of a and b.
+// 在 Athena 上，用 /tmp/myname-a 和 /tmp/myname-b
+// 代替 a 和 b。
 
 import "time"
 import "lockservice"

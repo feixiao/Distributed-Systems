@@ -1,12 +1,12 @@
 package raft
 
 //
-// support for Raft and kvraft to save persistent
-// Raft state (log &c) and k/v server snapshots.
+// 为Raft和kvraft提供支持，用于保存需要持久化的
+// Raft状态（日志等）以及k/v服务器快照。
 //
-// we will use the original persister.go to test your code for grading.
-// so, while you can modify this code to help you debug, please
-// test with the original before submitting.
+// 我们在评分时会用最初的persister.go来测试你们的代码。
+// 所以，虽然你们可以修改这段代码来帮助调试，但是
+// 请在提交之前先用最初的版本测试一遍。
 //
 
 import "sync"

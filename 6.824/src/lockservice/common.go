@@ -1,19 +1,19 @@
 package lockservice
 
 //
-// RPC definitions for a simple lock service.
+// 一个简单锁服务的 RPC 定义。
 //
-// You will need to modify this file.
+// 你将需要修改这个文件。
 //
 
 //
-// Lock(lockname) returns OK=true if the lock is not held.
-// If it is held, it returns OK=false immediately.
+// Lock(lockname) 在锁未被持有时返回 OK=true。
+// 如果它正被持有，则立即返回 OK=false。
 //
 type LockArgs struct {
-	// Go's net/rpc requires that these field
-	// names start with upper case letters!
-	Lockname string // lock name
+	// Go 的 net/rpc 要求这些字段名
+	// 必须以大写字母开头！
+	Lockname string // 锁的名字
 }
 
 type LockReply struct {
@@ -21,8 +21,8 @@ type LockReply struct {
 }
 
 //
-// Unlock(lockname) returns OK=true if the lock was held.
-// It returns OK=false if the lock was not held.
+// Unlock(lockname) 在锁正被持有时返回 OK=true。
+// 如果锁未被持有，返回 OK=false。
 //
 type UnlockArgs struct {
 	Lockname string

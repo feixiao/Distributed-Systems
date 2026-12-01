@@ -1,7 +1,7 @@
 package shardmaster
 
 //
-// Shardmaster clerk.
+// Shardmaster 客户端（Clerk）。
 //
 
 import "labrpc"
@@ -11,7 +11,7 @@ import "math/big"
 
 type Clerk struct {
 	servers []*labrpc.ClientEnd
-	// Your data here.
+	// 你的数据放这里。
 }
 
 func nrand() int64 {
@@ -24,16 +24,16 @@ func nrand() int64 {
 func MakeClerk(servers []*labrpc.ClientEnd) *Clerk {
 	ck := new(Clerk)
 	ck.servers = servers
-	// Your code here.
+	// 你的代码放这里。
 	return ck
 }
 
 func (ck *Clerk) Query(num int) Config {
 	args := &QueryArgs{}
-	// Your code here.
+	// 你的代码放这里。
 	args.Num = num
 	for {
-		// try each known server.
+		// 尝试每一个已知的服务器。
 		for _, srv := range ck.servers {
 			var reply QueryReply
 			ok := srv.Call("ShardMaster.Query", args, &reply)
@@ -47,11 +47,11 @@ func (ck *Clerk) Query(num int) Config {
 
 func (ck *Clerk) Join(servers map[int][]string) {
 	args := &JoinArgs{}
-	// Your code here.
+	// 你的代码放这里。
 	args.Servers = servers
 
 	for {
-		// try each known server.
+		// 尝试每一个已知的服务器。
 		for _, srv := range ck.servers {
 			var reply JoinReply
 			ok := srv.Call("ShardMaster.Join", args, &reply)
@@ -65,11 +65,11 @@ func (ck *Clerk) Join(servers map[int][]string) {
 
 func (ck *Clerk) Leave(gids []int) {
 	args := &LeaveArgs{}
-	// Your code here.
+	// 你的代码放这里。
 	args.GIDs = gids
 
 	for {
-		// try each known server.
+		// 尝试每一个已知的服务器。
 		for _, srv := range ck.servers {
 			var reply LeaveReply
 			ok := srv.Call("ShardMaster.Leave", args, &reply)
@@ -83,12 +83,12 @@ func (ck *Clerk) Leave(gids []int) {
 
 func (ck *Clerk) Move(shard int, gid int) {
 	args := &MoveArgs{}
-	// Your code here.
+	// 你的代码放这里。
 	args.Shard = shard
 	args.GID = gid
 
 	for {
-		// try each known server.
+		// 尝试每一个已知的服务器。
 		for _, srv := range ck.servers {
 			var reply MoveReply
 			ok := srv.Call("ShardMaster.Move", args, &reply)

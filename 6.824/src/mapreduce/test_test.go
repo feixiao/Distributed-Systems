@@ -19,10 +19,10 @@ const (
 	nReduce = 50
 )
 
-// Create input file with N numbers
-// Check if we have N numbers in output file
+// 创建包含 N 个数字的输入文件
+// 检查输出文件中是否包含这 N 个数字
 
-// Split in words
+// 把内容按单词切分
 // 分割单词
 func MapFunc(file string, value string) (res []KeyValue) {
 	words := strings.Fields(value) // 分隔空格隔开的单词
@@ -33,7 +33,7 @@ func MapFunc(file string, value string) (res []KeyValue) {
 	return
 }
 
-// Just return key
+// 直接返回 key
 func ReduceFunc(key string, values []string) string {
 	for _, e := range values {
 		debug("Reduce %s %v\n", key, e)
@@ -41,8 +41,8 @@ func ReduceFunc(key string, values []string) string {
 	return ""
 }
 
-// Checks input file agaist output file: each input number should show up
-// in the output file in string sorted order
+// 将输入文件与输出文件逐一对比：每个输入数字都
+// 应该按照字符串排序后出现在输出文件中
 func check(t *testing.T, files []string) {
 	output, err := os.Open("mrtmp.test")
 	if err != nil {
@@ -85,8 +85,8 @@ func check(t *testing.T, files []string) {
 	}
 }
 
-// Workers report back how many RPCs they have processed in the Shutdown reply.
-// Check that they processed at least 1 RPC.
+// worker 会在 Shutdown 回复中报告它们处理了多少个 RPC。
+// 检查它们至少处理了 1 个 RPC。
 func checkWorker(t *testing.T, l []int) {
 	for _, tasks := range l {
 		if tasks == 0 {
@@ -95,7 +95,7 @@ func checkWorker(t *testing.T, l []int) {
 	}
 }
 
-// Make input file
+// 生成输入文件
 func makeInputs(num int) []string {
 	var names []string
 	var i = 0
@@ -116,9 +116,9 @@ func makeInputs(num int) []string {
 	return names
 }
 
-// Cook up a unique-ish UNIX-domain socket name
-// in /var/tmp. can't use current directory since
-// AFS doesn't support UNIX-domain sockets.
+// 生成一个基本唯一的 UNIX 域套接字文件名,
+// 放在 /var/tmp 下。不能使用当前目录,因为
+// AFS 不支持 UNIX 域套接字。
 func port(suffix string) string {
 	s := "/var/tmp/824-"
 	s += strconv.Itoa(os.Getuid()) + "/"
@@ -174,7 +174,7 @@ func TestBasic(t *testing.T) {
 
 func TestOneFailure(t *testing.T) {
 	mr := setup()
-	// Start 2 workers that fail after 10 tasks
+	// 启动 2 个 worker,它们在完成 10 个任务后失效
 	go RunWorker(mr.address, port("worker"+strconv.Itoa(0)),
 		MapFunc, ReduceFunc, 10)
 	go RunWorker(mr.address, port("worker"+strconv.Itoa(1)),
@@ -196,7 +196,7 @@ func TestManyFailures(t *testing.T) {
 			cleanup(mr)
 			break
 		default:
-			// Start 2 workers each sec. The workers fail after 10 tasks
+			// 每秒启动 2 个 worker。这些 worker 在完成 10 个任务后失效
 			w := port("worker" + strconv.Itoa(i))
 			go RunWorker(mr.address, w, MapFunc, ReduceFunc, 10)
 			i++

@@ -1,45 +1,39 @@
-// Package mapreduce provides a simple mapreduce library with a sequential
-// implementation. Applications should normally call Distributed() [located in
-// master.go] to start a job, but may instead call Sequential() [also in
-// master.go] to get a sequential execution for debugging purposes.
+// mapreduce包提供了一个带有顺序实现的简单mapreduce库。应用程序通常应该
+// 调用Distributed() [位于master.go] 来启动一个作业,但为了调试目的,
+// 也可以改为调用Sequential() [同样位于master.go] 来获得顺序执行。
 //
-// The flow of the mapreduce implementation is as follows:
+// mapreduce实现的流程如下:
 //
-//   1. The application provides a number of input files, a map function, a
-//      reduce function, and the number of reduce tasks (nReduce).
-//   2. A master is created with this knowledge. It spins up an RPC server (see
-//      master_rpc.go), and waits for workers to register (using the RPC call
-//      Register() [defined in master.go]). As tasks become available (in steps
-//      4 and 5), schedule() [schedule.go] decides how to assign those tasks to
-//      workers, and how to handle worker failures.
-//   3. The master considers each input file one map tasks, and makes a call to
-//      doMap() [common_map.go] at least once for each task. It does so either
-//      directly (when using Sequential()) or by issuing the DoJob RPC on a
-//      worker [worker.go]. Each call to doMap() reads the appropriate file,
-//      calls the map function on that file's contents, and produces nReduce
-//      files for each map file. Thus, there will be #files x nReduce files
-//      after all map tasks are done:
+//   1. 应用程序提供一组输入文件、一个map函数、一个
+//      reduce函数,以及reduce任务的数量(nReduce)。
+//   2. 用这些信息创建一个master。它启动一个RPC服务器(参见
+//      master_rpc.go),并等待worker注册(使用RPC调用
+//      Register() [定义在master.go中])。当任务变得可用时
+//      (在第4步和第5步中),schedule() [schedule.go] 决定如何把这些任务
+//      分配给worker,以及如何处理worker故障。
+//   3. master把每个输入文件看作一个map任务,并且对每个任务至少
+//      调用一次doMap() [common_map.go]。它要么直接调用(使用Sequential()时),
+//      要么向worker发出DoJob RPC [worker.go]。每次doMap()调用都会
+//      读取相应的文件,对该文件的内容调用map函数,并为每个map文件
+//      产生nReduce个文件。因此,在所有map任务完成后,将有 #files x nReduce 个文件:
 //
 //          f0-0, ..., f0-0, f0-<nReduce-1>, ...,
 //          f<#files-1>-0, ... f<#files-1>-<nReduce-1>.
 //
-//   4. The master next makes a call to doReduce() [common_reduce.go] at least
-//      once for each reduce task. As for doMap(), it does so either directly or
-//      through a worker. doReduce() collects nReduce reduce files from each
-//      map (f-*-<reduce>), and runs the reduce function on those files. This
-//      produces nReduce result files.
-//   5. The master calls mr.merge() [master_splitmerge.go], which merges all
-//      the nReduce files produced by the previous step into a single output.
-//   6. The master sends a Shutdown RPC to each of its workers, and then shuts
-//      down its own RPC server.
+//   4. 接下来master对每个reduce任务至少调用一次doReduce() [common_reduce.go]。
+//      与doMap()一样,它要么直接调用,要么通过worker调用。doReduce()
+//      收集来自每个map的nReduce个reduce文件 (f-*-<reduce>),并对这些文件
+//      运行reduce函数。这将产生nReduce个结果文件。
+//   5. master调用mr.merge() [master_splitmerge.go],把上一步产生的
+//      所有nReduce个文件合并成单个输出。
+//   6. master向它的每个worker发送一个Shutdown RPC,然后关闭它自己的
+//      RPC服务器。
 //
 // TODO:
-// You will have to write/modify doMap, doReduce, and schedule yourself. These
-// are located in common_map.go, common_reduce.go, and schedule.go
-// respectively. You will also have to write the map and reduce functions in
-// ../main/wc.go.
+// 你自己需要编写/修改doMap、doReduce和schedule。它们分别位于
+// common_map.go、common_reduce.go和schedule.go中。
+// 另外你还需要在../main/wc.go中编写map和reduce函数。
 //
-// You should not need to modify any other files, but reading them might be
-// useful in order to understand how the other methods fit into the overall
-// architecture of the system.
+// 你不需要修改其他任何文件,但阅读它们也许会有所帮助,
+// 以便理解其他方法如何融入系统的整体架构。
 package mapreduce

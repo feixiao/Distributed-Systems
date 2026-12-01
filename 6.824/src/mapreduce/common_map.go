@@ -8,44 +8,43 @@ import (
 	"fmt"
 )
 
-// doMap does the job of a map worker: it reads one of the input files
-// (inFile), calls the user-defined map function (mapF) for that file's
-// contents, and partitions the output into nReduce intermediate files.
+// doMap完成一个map worker的工作:它读取一个输入文件
+// (inFile),对该文件的内容调用用户定义的map函数(mapF),
+// 并把输出切分到nReduce个中间文件中。
 // doMap的工作内容如下：读取输入文件（inFile）, 调用用户自己定义的map函数mapF处理文件内容，
 // 分割输出到nReduce份中间文件。
 func doMap(
-	jobName string, // the name of the MapReduce job
-	mapTaskNumber int, // which map task this is
+	jobName string, // 这个MapReduce作业的名字
+	mapTaskNumber int, // 这是第几个map任务
 	inFile string,
-	nReduce int, // the number of reduce task that will be run ("R" in the paper)
+	nReduce int, // 将要运行的reduce任务的数量(论文中的"R")
 	mapF func(file string, contents string) []KeyValue,
 ) {
 	// TODO:
-	// You will need to write this function.
-	// You can find the filename for this map task's input to reduce task number
-	// r using reduceName(jobName, mapTaskNumber, r). The ihash function (given
-	// below doMap) should be used to decide which file a given key belongs into.
+	// 你需要编写这个函数。
+	// 你可以使用reduceName(jobName, mapTaskNumber, r)找到这个map任务
+	// 给编号为r的reduce任务输出的文件名。下面doMap之后给出的
+	// ihash函数应该用来决定某个key属于哪个文件。
 	//
-	// The intermediate output of a map task is stored in the file
-	// system as multiple files whose name indicates which map task produced
-	// them, as well as which reduce task they are for. Coming up with a
-	// scheme for how to store the key/value pairs on disk can be tricky,
-	// especially when taking into account that both keys and values could
-	// contain newlines, quotes, and any other character you can think of.
+	// map任务的中间输出以多个文件的形式保存在文件系统中,它们的
+	// 文件名表明是哪个map任务产生了它们,以及它们是给哪个reduce任务的。
+	// 想出一个在磁盘上存储键/值对的方案可能会比较棘手,
+	// 特别是考虑到key和value都
+	// 可能包含换行符、引号以及你能想到的任何其他字符。
 	//
-	// One format often used for serializing data to a byte stream that the
-	// other end can correctly reconstruct is JSON. You are not required to
-	// use JSON, but as the output of the reduce tasks *must* be JSON,
-	// familiarizing yourself with it here may prove useful. You can write
-	// out a data structure as a JSON string to a file using the commented
-	// code below. The corresponding decoding functions can be found in
-	// common_reduce.go.
+	// 一种经常被用来把数据序列化为字节流(另一端可以正确地
+	// 从中重建数据)的格式是JSON。我们不要求你
+	// 使用JSON,但既然reduce任务的输出*必须*是JSON,
+	// 在这里熟悉它对你是有用的。你可以使用下面的
+	// 注释代码把一个数据结构以JSON字符串的形式写入文件。
+	// 对应的解码函数可以在
+	// common_reduce.go中找到。
 	//
 	//   enc := json.NewEncoder(file)
 	//   for _, kv := ... {
 	//     err := enc.Encode(&kv)
 	//
-	// Remember to close the file after you have written all the values!
+	// 记住在你写完所有的值之后要关闭文件!
 
 	// 你需要重写这个函数。你可以通过reduceName获取文件名,使用map任务的输入为reduce任务提供输出。
 	// 下面给出的ihash函数应该被用于决定每个key属于的文件。

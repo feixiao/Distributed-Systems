@@ -1,23 +1,23 @@
 package paxos
 
 //
-// Paxos library, to be included in an application.
-// Multiple applications will run, each including
-// a Paxos peer.
+// Paxos 库，供应用程序引入使用。
+// 会有多个应用程序运行，每个应用程序都包含
+// 一个 Paxos peer。
 //
-// Manages a sequence of agreed-on values.
-// The set of peers is fixed.
-// Copes with network failures (partition, msg loss, &c).
-// Does not store anything persistently, so cannot handle crash+restart.
+// 管理一个已达成一致的值序列。
+// peer 的集合是固定的。
+// 能应对网络故障（分区、消息丢失等）。
+// 不做任何持久化存储，因此无法处理崩溃后重启。
 //
-// The application interface:
+// 应用程序接口：
 //
-// px = paxos.Make(peers []string, me int)
-// px.Start(seq int, v interface{}) -- start agreement on new instance
-// px.Status(seq int) (Fate, v interface{}) -- get info about an instance
-// px.Done(seq int) -- ok to forget all instances <= seq
-// px.Max() int -- highest instance seq known, or -1
-// px.Min() int -- instances before this seq have been forgotten
+// px = paxos.Make(peers []string, me int) -- 创建 paxos peer
+// px.Start(seq int, v interface{}) -- 对一个新实例开始一致性协商
+// px.Status(seq int) (Fate, v interface{}) -- 查询某个实例的状态
+// px.Done(seq int) -- 可以忘掉所有 <= seq 的实例
+// px.Max() int -- 已知的最高实例序号，若没有则为 -1
+// px.Min() int -- 小于该序号的实例已被忘掉
 //
 
 import "net"
@@ -32,46 +32,46 @@ import "fmt"
 import "math/rand"
 
 
-// px.Status() return values, indicating
-// whether an agreement has been decided,
-// or Paxos has not yet reached agreement,
-// or it was agreed but forgotten (i.e. < Min()).
+// px.Status() 的返回值，表示
+// 该一致性协商是否已做出决定（decided），
+// 还是 Paxos 尚未达成一致，
+// 或者曾经达成一致但已被忘掉（即 < Min()）。
 type Fate int
 
 const (
 	Decided   Fate = iota + 1
-	Pending        // not yet decided.
-	Forgotten      // decided but forgotten.
+	Pending        // 尚未决定。
+	Forgotten      // 已决定但被忘掉。
 )
 
 type Paxos struct {
 	mu         sync.Mutex
 	l          net.Listener
-	dead       int32 // for testing
-	unreliable int32 // for testing
-	rpcCount   int32 // for testing
+	dead       int32 // 供测试使用
+	unreliable int32 // 供测试使用
+	rpcCount   int32 // 供测试使用
 	peers      []string
-	me         int // index into peers[]
+	me         int // 在 peers[] 中的下标
 
 
-	// Your data here.
+	// 你的数据放在这里。
 }
 
 //
-// call() sends an RPC to the rpcname handler on server srv
-// with arguments args, waits for the reply, and leaves the
-// reply in reply. the reply argument should be a pointer
-// to a reply structure.
+// call() 向服务器 srv 上名为 rpcname 的 handler 发送一个 RPC，
+// 参数为 args，等待回复，并把回复保存在 reply 中。
+// reply 参数应是一个指向回复结构体的指针。
 //
-// the return value is true if the server responded, and false
-// if call() was not able to contact the server. in particular,
-// the replys contents are only valid if call() returned true.
+// 返回值：如果服务器有响应返回 true；
+// 如果 call() 无法联系到服务器则返回 false。
+// 特别是，只有当 call() 返回 true 时 reply 的内容才有效。
 //
-// you should assume that call() will time out and return an
-// error after a while if it does not get a reply from the server.
+// 应假定 call() 在等待一段时间
+// 收不到服务器回复后，
+// 会超时并返回一个错误。
 //
-// please use call() to send all RPCs, in client.go and server.go.
-// please do not change this function.
+// 在 client.go 和 server.go 中，请一律使用 call() 发送所有 RPC。
+// 请不要修改这个函数。
 //
 func call(srv string, name string, args interface{}, reply interface{}) bool {
 	c, err := rpc.Dial("unix", srv)
@@ -95,87 +95,87 @@ func call(srv string, name string, args interface{}, reply interface{}) bool {
 
 
 //
-// the application wants paxos to start agreement on
-// instance seq, with proposed value v.
-// Start() returns right away; the application will
-// call Status() to find out if/when agreement
-// is reached.
+// 应用程序希望 paxos 对实例 seq 开始
+// 一致性协商，提议的值为 v。
+// Start() 立即返回；应用程序随后
+// 调用 Status() 来查看协商是否/何时
+// 达成一致。
 //
 func (px *Paxos) Start(seq int, v interface{}) {
-	// Your code here.
+	// 你的代码放在这里。
 }
 
 //
-// the application on this machine is done with
-// all instances <= seq.
+// 本机器上的应用程序已处理完
+// 所有 <= seq 的实例。
 //
-// see the comments for Min() for more explanation.
+// 更多说明参见 Min() 的注释。
 //
 func (px *Paxos) Done(seq int) {
-	// Your code here.
+	// 你的代码放在这里。
 }
 
 //
-// the application wants to know the
-// highest instance sequence known to
-// this peer.
+// 应用程序想了解
+// 这个 peer 所知道的
+// 最高实例序号。
 //
 func (px *Paxos) Max() int {
-	// Your code here.
+	// 你的代码放在这里。
 	return 0
 }
 
 //
-// Min() should return one more than the minimum among z_i,
-// where z_i is the highest number ever passed
-// to Done() on peer i. A peers z_i is -1 if it has
-// never called Done().
+// Min() 应返回所有 z_i 中的最小值加一，
+// 其中 z_i 是 peer i 曾向 Done() 传入过的
+// 最大序号。如果某个 peer 从未调用过 Done()，
+// 它的 z_i 为 -1。
 //
-// Paxos is required to have forgotten all information
-// about any instances it knows that are < Min().
-// The point is to free up memory in long-running
-// Paxos-based servers.
+// 要求 Paxos 忘掉它所知道的任何 < Min() 的
+// 实例的全部信息。这样做的目的是
+// 为长期运行的基于 Paxos 的
+// 服务器释放内存。
 //
-// Paxos peers need to exchange their highest Done()
-// arguments in order to implement Min(). These
-// exchanges can be piggybacked on ordinary Paxos
-// agreement protocol messages, so it is OK if one
-// peers Min does not reflect another Peers Done()
-// until after the next instance is agreed to.
+// 为了实现 Min()，各 Paxos peer 需要互相交换
+// 它们各自的最高 Done() 参数。这种交换可以
+// 捎带在普通的 Paxos 一致性协议消息上进行，
+// 因此即使某个 peer 的 Min 直到下一个实例
+// 达成一致之前都没有反映出另一个 peer 的 Done()，
+// 也是允许的。
 //
-// The fact that Min() is defined as a minimum over
-// *all* Paxos peers means that Min() cannot increase until
-// all peers have been heard from. So if a peer is dead
-// or unreachable, other peers Min()s will not increase
-// even if all reachable peers call Done. The reason for
-// this is that when the unreachable peer comes back to
-// life, it will need to catch up on instances that it
-// missed -- the other peers therefor cannot forget these
-// instances.
+// Min() 定义为对*所有* Paxos peer 取最小值，
+// 这意味着在收到所有 peer 的消息之前 Min() 不能增大。
+// 因此如果某个 peer 宕机或不可达，
+// 即使所有可达的 peer 都调用了 Done，
+// 其他 peer 的 Min() 也不会增大。原因是：
+// 当那个不可达的 peer 恢复后，
+// 它需要追赶它错过的实例 ——
+// 所以其他 peer 不能忘掉
+// 这些实例。
 //
 func (px *Paxos) Min() int {
-	// You code here.
+	// 你的代码放在这里。
 	return 0
 }
 
 //
-// the application wants to know whether this
-// peer thinks an instance has been decided,
-// and if so what the agreed value is. Status()
-// should just inspect the local peer state;
-// it should not contact other Paxos peers.
+// 应用程序想了解这个 peer 是否认为
+// 某个实例已经做出决定（decided），
+// 如果是，协商一致的值是什么。Status()
+// 只需要检查本地 peer 的状态，
+// 不应该联系其他 Paxos peer。
 //
 func (px *Paxos) Status(seq int) (Fate, interface{}) {
-	// Your code here.
+	// 你的代码放在这里。
 	return Pending, nil
 }
 
 
 
 //
-// tell the peer to shut itself down.
-// for testing.
-// please do not change these two functions.
+// 通知该 peer 自行关闭。
+// 供测试使用。
+// 请不要修改这两个函数。
 //
 func (px *Paxos) Kill() {
 	atomic.StoreInt32(&px.dead, 1)
@@ -185,13 +185,13 @@ func (px *Paxos) Kill() {
 }
 
 //
-// has this peer been asked to shut down?
+// 该 peer 是否已被要求关闭？
 //
 func (px *Paxos) isdead() bool {
 	return atomic.LoadInt32(&px.dead) != 0
 }
 
-// please do not change these two functions.
+// 请不要修改这两个函数。
 func (px *Paxos) setunreliable(what bool) {
 	if what {
 		atomic.StoreInt32(&px.unreliable, 1)
@@ -205,9 +205,9 @@ func (px *Paxos) isunreliable() bool {
 }
 
 //
-// the application wants to create a paxos peer.
-// the ports of all the paxos peers (including this one)
-// are in peers[]. this servers port is peers[me].
+// 应用程序希望创建一个 paxos peer。
+// 所有 paxos peer（包括本 peer）的地址都在 peers[] 中，
+// 本服务器的地址是 peers[me]。
 //
 func Make(peers []string, me int, rpcs *rpc.Server) *Paxos {
 	px := &Paxos{}
@@ -215,37 +215,37 @@ func Make(peers []string, me int, rpcs *rpc.Server) *Paxos {
 	px.me = me
 
 
-	// Your initialization code here.
+	// 你的初始化代码放在这里。
 
 	if rpcs != nil {
-		// caller will create socket &c
+		// 调用者会创建 socket 等
 		rpcs.Register(px)
 	} else {
 		rpcs = rpc.NewServer()
 		rpcs.Register(px)
 
-		// prepare to receive connections from clients.
-		// change "unix" to "tcp" to use over a network.
-		os.Remove(peers[me]) // only needed for "unix"
+		// 准备接收客户端的连接。
+		// 要跨网络使用时，把 "unix" 改成 "tcp"。
+		os.Remove(peers[me]) // 仅在 "unix" 时需要
 		l, e := net.Listen("unix", peers[me])
 		if e != nil {
 			log.Fatal("listen error: ", e)
 		}
 		px.l = l
 
-		// please do not change any of the following code,
-		// or do anything to subvert it.
+		// 以下代码请不要修改，
+		// 也不要做任何破坏它的操作。
 
-		// create a thread to accept RPC connections
+		// 创建一个线程来接受 RPC 连接
 		go func() {
 			for px.isdead() == false {
 				conn, err := px.l.Accept()
 				if err == nil && px.isdead() == false {
 					if px.isunreliable() && (rand.Int63()%1000) < 100 {
-						// discard the request.
+						// 丢弃该请求。
 						conn.Close()
 					} else if px.isunreliable() && (rand.Int63()%1000) < 200 {
-						// process the request but force discard of reply.
+						// 处理该请求，但强制丢弃回复。
 						c1 := conn.(*net.UnixConn)
 						f, _ := c1.File()
 						err := syscall.Shutdown(int(f.Fd()), syscall.SHUT_WR)

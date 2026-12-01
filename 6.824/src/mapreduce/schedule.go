@@ -2,10 +2,10 @@ package mapreduce
 
 import "fmt"
 
-// schedule starts and waits for all tasks in the given phase (Map or Reduce).
+// schedule启动并等待给定阶段(Map或Reduce)中的所有任务。
 func (mr *Master) schedule(phase jobPhase) {
 	var ntasks int
-	var nios int // number of inputs (for reduce) or outputs (for map)
+	var nios int // 输入(针对reduce)或输出(针对map)的数量
 	switch phase {
 	case mapPhase:
 		ntasks = len(mr.files)
@@ -17,12 +17,12 @@ func (mr *Master) schedule(phase jobPhase) {
 
 	fmt.Printf("Schedule: %v %v tasks (%d I/Os)\n", ntasks, phase, nios)
 
-	// All ntasks tasks have to be scheduled on workers, and only once all of
-	// them have been completed successfully should the function return.
-	// Remember that workers may fail, and that any given worker may finish
-	// multiple tasks.
+	// 所有ntasks个任务都必须被安排到worker上,而且只有当它们
+	// 全部成功完成后这个函数才应该返回。
+	// 记住worker可能会故障,而且任何一个给定的worker都可能完成
+	// 多个任务。
 	//
-	// TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+	// TODO:（在这里实现：把全部任务调度到 worker 上，并等待它们全部成功完成）
 	//
 	fmt.Printf("Schedule: %v phase done\n", phase)
 }

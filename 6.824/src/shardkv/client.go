@@ -1,11 +1,11 @@
 package shardkv
 
 //
-// client code to talk to a sharded key/value service.
+// 与分片 key/value 服务通信的客户端代码。
 //
-// the client first talks to the shardmaster to find out
-// the assignment of shards (keys) to groups, and then
-// talks to the group that holds the key's shard.
+// 客户端先向 shardmaster 询问
+// shard（key）到组的分配，然后
+// 与持有该 key 所属 shard 的那个组通信。
 //
 
 import "labrpc"
@@ -15,9 +15,9 @@ import "shardmaster"
 import "time"
 
 //
-// which shard is a key in?
-// please use this function,
-// and please do not change it.
+// 一个 key 属于哪个 shard？
+// 请使用这个函数，
+// 请不要修改它。
 //
 func key2shard(key string) int {
 	shard := 0
@@ -39,31 +39,31 @@ type Clerk struct {
 	sm       *shardmaster.Clerk
 	config   shardmaster.Config
 	make_end func(string) *labrpc.ClientEnd
-	// You will have to modify this struct.
+	// 你必须修改这个结构体。
 }
 
 //
-// the tester calls MakeClerk.
+// 测试器调用 MakeClerk。
 //
-// masters[] is needed to call shardmaster.MakeClerk().
+// 调用 shardmaster.MakeClerk() 需要 masters[]。
 //
-// make_end(servername) turns a server name from a
-// Config.Groups[gid][i] into a labrpc.ClientEnd on which you can
-// send RPCs.
+// make_end(servername) 把 Config.Groups[gid][i]
+// 中的服务器名字转换成一个可以
+// 发送 RPC 的 labrpc.ClientEnd。
 //
 func MakeClerk(masters []*labrpc.ClientEnd, make_end func(string) *labrpc.ClientEnd) *Clerk {
 	ck := new(Clerk)
 	ck.sm = shardmaster.MakeClerk(masters)
 	ck.make_end = make_end
-	// You'll have to add code here.
+	// 你要在这里添加代码。
 	return ck
 }
 
 //
-// fetch the current value for a key.
-// returns "" if the key does not exist.
-// keeps trying forever in the face of all other errors.
-// You will have to modify this function.
+// 获取一个 key 的当前值。
+// 如果 key 不存在则返回 ""。
+// 面对其他一切错误都一直重试下去。
+// 你必须修改这个函数。
 //
 func (ck *Clerk) Get(key string) string {
 	args := GetArgs{}
@@ -73,7 +73,7 @@ func (ck *Clerk) Get(key string) string {
 		shard := key2shard(key)
 		gid := ck.config.Shards[shard]
 		if servers, ok := ck.config.Groups[gid]; ok {
-			// try each server for the shard.
+			// 尝试该 shard 的每一个服务器。
 			for si := 0; si < len(servers); si++ {
 				srv := ck.make_end(servers[si])
 				var reply GetReply
@@ -87,7 +87,7 @@ func (ck *Clerk) Get(key string) string {
 			}
 		}
 		time.Sleep(100 * time.Millisecond)
-		// ask master for the latest configuration.
+		// 向 master 询问最新的配置。
 		ck.config = ck.sm.Query(-1)
 	}
 
@@ -95,8 +95,8 @@ func (ck *Clerk) Get(key string) string {
 }
 
 //
-// shared by Put and Append.
-// You will have to modify this function.
+// 由 Put 和 Append 共用。
+// 你必须修改这个函数。
 //
 func (ck *Clerk) PutAppend(key string, value string, op string) {
 	args := PutAppendArgs{}
@@ -122,7 +122,7 @@ func (ck *Clerk) PutAppend(key string, value string, op string) {
 			}
 		}
 		time.Sleep(100 * time.Millisecond)
-		// ask master for the latest configuration.
+		// 向 master 询问最新的配置。
 		ck.config = ck.sm.Query(-1)
 	}
 }

@@ -4,12 +4,12 @@ import "net/rpc"
 import "fmt"
 
 //
-// the viewservice Clerk lives in the client
-// and maintains a little state.
+// viewservice 的 Clerk 位于客户端，
+// 并维护一点状态。
 //
 type Clerk struct {
-	me     string // client's name (host:port)
-	server string // viewservice's host:port
+	me     string // 客户端的名字（host:port）
+	server string // viewservice 的 host:port
 }
 
 func MakeClerk(me string, server string) *Clerk {
@@ -20,21 +20,21 @@ func MakeClerk(me string, server string) *Clerk {
 }
 
 //
-// call() sends an RPC to the rpcname handler on server srv
-// with arguments args, waits for the reply, and leaves the
-// reply in reply. the reply argument should be a pointer
-// to a reply structure.
+// call() 向服务器 srv 上的 rpcname 处理器
+// 发送一个带参数 args 的 RPC，等待应答，
+// 并把应答放在 reply 中。reply 参数应该是
+// 一个指向应答结构体的指针。
 //
-// the return value is true if the server responded, and false
-// if call() was not able to contact the server. in particular,
-// the reply's contents are only valid if call() returned true.
+// 返回值在服务器有应答时为 true，
+// call() 无法联系到服务器时为 false。特别是，
+// 只有 call() 返回 true 时 reply 的内容才有效。
 //
-// you should assume that call() will return an
-// error after a while if the server is dead.
-// don't provide your own time-out mechanism.
+// 你应该假定，如果服务器已死，call() 过一会儿
+// 会返回一个错误。
+// 不要自己实现超时机制。
 //
-// please use call() to send all RPCs, in client.go and server.go.
-// please don't change this function.
+// 在 client.go 和 server.go 中，请用 call() 发送所有 RPC。
+// 请不要修改这个函数。
 //
 func call(srv string, rpcname string,
 	args interface{}, reply interface{}) bool {
@@ -54,13 +54,13 @@ func call(srv string, rpcname string,
 }
 
 func (ck *Clerk) Ping(viewnum uint) (View, error) {
-	// prepare the arguments.
+	// 准备参数。
 	args := &PingArgs{}
 	args.Me = ck.me
 	args.Viewnum = viewnum
 	var reply PingReply
 
-	// send an RPC request, wait for the reply.
+	// 发送 RPC 请求，等待应答。
 	ok := call(ck.server, "ViewServer.Ping", args, &reply)
 	if ok == false {
 		return View{}, fmt.Errorf("Ping(%v) failed", viewnum)
